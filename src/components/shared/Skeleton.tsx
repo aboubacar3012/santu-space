@@ -1,19 +1,21 @@
-export function SkeletonPost() {
+export function SkeletonPost({ detail = false }: { detail?: boolean }) {
   return (
-    <div className="card skeleton-card skeleton-post" aria-hidden="true">
+    <div className={`card skeleton-card skeleton-post${detail ? " skeleton-post-detail" : ""}`} aria-hidden="true">
       <div className="skeleton-row">
         <i className="skeleton-avatar" />
         <span>
           <i className="skeleton-line short" />
           <i className="skeleton-line tiny" />
         </span>
+        <i className="skeleton-category" />
       </div>
-      <i className="skeleton-line title" />
-      <i className="skeleton-line" />
-      <i className="skeleton-line" />
-      <i className="skeleton-line medium" />
-      <div className="skeleton-actions">
-        <i />
+      <div className="post-content">
+        <i className="skeleton-line title" />
+        <i className="skeleton-line" />
+        <i className="skeleton-line medium" />
+        {detail ? <i className="skeleton-line" /> : null}
+      </div>
+      <div className="post-footer skeleton-actions">
         <i />
         <i />
       </div>

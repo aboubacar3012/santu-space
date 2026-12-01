@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import { PostDetail } from "@/components/posts/PostDetail";
 import { SkeletonPost } from "@/components/shared/Skeleton";
+import { Loader } from "@/components/shared/Loader";
+import { fr } from "@/i18n/fr";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 async function PostRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,7 +20,8 @@ export default function PostPage({
     <Suspense
       fallback={
         <div className="detail-page">
-          <SkeletonPost />
+          <Link href="/" className="back-link"><ArrowLeft size={17} />{fr.actions.back}</Link>
+          <Loader><SkeletonPost detail /></Loader>
         </div>
       }
     >

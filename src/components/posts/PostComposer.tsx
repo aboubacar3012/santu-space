@@ -10,6 +10,7 @@ import type { Category, Member } from "@/types";
 import { postEditorSchema, useDrafts } from "@/lib/drafts";
 import { useCommunity } from "@/components/community/CommunityContext";
 import { useToast } from "@/components/shared/Toast";
+import { Upcoming } from "@/components/shared/Upcoming";
 
 type Draft = { title: string; content: string; categoryId: string };
 
@@ -60,7 +61,7 @@ export function PostComposer({
         >
           <Avatar member={user} />
           <span>{fr.feed.composer}</span>
-          <ImagePlus size={19} aria-hidden="true" />
+          <Upcoming><ImagePlus size={19} aria-hidden="true" /></Upcoming>
         </button>
       ) : (
         <form onSubmit={submit} className="composer-form">
@@ -109,10 +110,10 @@ export function PostComposer({
                 </option>
               ))}
             </select>
-            <Button variant="secondary" disabled aria-label={`${fr.actions.attach} — ${fr.community.soon}`}>
+            <Upcoming><Button variant="secondary" disabled aria-label={`${fr.actions.attach} — ${fr.community.soon}`}>
               <ImagePlus size={16} />
               {fr.actions.attach} · {fr.community.soon}
-            </Button>
+            </Button></Upcoming>
             <Button variant="ghost" disabled={sending} onClick={() => {
               try { editor.update(() => []); setOpen(false); }
               catch { showToast(fr.feed.draftStorageError); }

@@ -13,7 +13,7 @@ import { CategoryChips } from "@/components/posts/CategoryChips";
 import { PostCard } from "@/components/posts/PostCard";
 import { Pagination } from "@/components/shared/Pagination";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { SkeletonPost, SkeletonSidebar } from "@/components/shared/Skeleton";
+import { SkeletonPost } from "@/components/shared/Skeleton";
 import { CommunitySidebarCard } from "@/components/community/CommunitySidebarCard";
 import { TopMembersCard } from "@/components/members/TopMembersCard";
 import { Button } from "@/components/ui/button";
@@ -174,34 +174,28 @@ export default function CommunityPage() {
           <h1>{fr.feed.title}</h1>
           <p>{fr.feed.subtitle}</p>
         </div>
-        {!loading ? (
-          <PostComposer
-            user={currentUser}
-            categories={categories}
-            onPublish={publish}
-          />
-        ) : (
-          <Loader><SkeletonPost /></Loader>
-        )}
-        {!loading ? (
-          <CategoryChips
-            categories={categories}
-            selected={selected}
-            sort={sort}
-            onSelect={(id) => {
-              setSelected(id);
-              setVisible(pageSize);
-            }}
-            onSort={setSort}
-          />
-        ) : null}
+        <PostComposer
+          user={currentUser}
+          categories={categories}
+          onPublish={publish}
+        />
+        <CategoryChips
+          categories={categories}
+          selected={selected}
+          sort={sort}
+          onSelect={(id) => {
+            setSelected(id);
+            setVisible(pageSize);
+          }}
+          onSort={setSort}
+        />
         <div
           className="post-list"
-          aria-label={fr.common.loadingPosts}
+          aria-label={loading ? fr.common.loadingPosts : undefined}
           aria-busy={loading}
         >
           {loading ? (
-            <Loader>{Array.from({ length: 3 }, (_, index) => (
+            <Loader className="post-skeleton-list" label={fr.common.loadingPosts}>{Array.from({ length: 3 }, (_, index) => (
               <SkeletonPost key={index} />
             ))}</Loader>
           ) : filtered.length ? (
@@ -269,16 +263,8 @@ export default function CommunityPage() {
         ) : null}
       </section>
       <aside className="community-sidebar" aria-label={fr.community.explore}>
-        {loading || !community ? (
-          <>
-            <Loader><SkeletonSidebar /><SkeletonSidebar /></Loader>
-          </>
-        ) : (
-          <>
-            <CommunitySidebarCard community={community} user={currentUser} />
-            <TopMembersCard members={topMembers} />
-          </>
-        )}
+        <CommunitySidebarCard community={community} user={currentUser} />
+        <TopMembersCard members={topMembers} />
       </aside>
     </div>
   );

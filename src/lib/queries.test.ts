@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient } from "@tanstack/react-query";
 import { Loader } from "../components/shared/Loader";
+import { Upcoming } from "../components/shared/Upcoming";
 import { CommentThread } from "../components/comments/CommentThread";
 import { fr } from "../i18n/fr";
 import { queries, updatePostCaches } from "./queries";
@@ -65,6 +66,19 @@ test("le loader annonce le chargement avec ou sans skeleton", () => {
   assert.match(plain, /class="loader-ring" aria-hidden="true"/);
   assert.doesNotMatch(skeleton, /class="loader-ring"/);
   assert.match(skeleton, /class="sr-only">Chargement/);
+});
+
+test("les fonctionnalités à venir sont masquées en production", (t) => {
+  const previous = process.env.NODE_ENV;
+  t.after(() => {
+    if (previous === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+    else Object.assign(process.env, { NODE_ENV: previous });
+  });
+  const render = () => renderToStaticMarkup(createElement(Upcoming, null, createElement("span", null, "Bientôt")));
+  Object.assign(process.env, { NODE_ENV: "development" });
+  assert.match(render(), /Bientôt/);
+  Object.assign(process.env, { NODE_ENV: "production" });
+  assert.equal(render(), "");
 });
 
 test("les commentaires d'auteurs indisponibles restent visibles et ne changent pas d'auteur", async () => {

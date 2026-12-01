@@ -16,5 +16,5 @@ async function ProtectedCommunity({ children }: { children: ReactNode }) {
 }
 
 export default function CommunityLayout({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<Loader label={fr.state.loading} />}><ProtectedCommunity>{children}</ProtectedCommunity></Suspense>;
+  return <Suspense fallback={<Loader className="page-loader" label={fr.state.loading} />}><ProtectedCommunity>{children}</ProtectedCommunity></Suspense>;
 }

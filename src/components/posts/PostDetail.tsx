@@ -38,7 +38,8 @@ export function PostDetail({ postId }: { postId: string }) {
   if (loading)
     return (
       <div className="detail-page">
-        <Loader><SkeletonPost /></Loader>
+        <Link href="/" className="back-link"><ArrowLeft size={17} />{fr.actions.back}</Link>
+        <Loader><SkeletonPost detail /></Loader>
       </div>
     );
   if (error) return <EmptyState title={fr.state.error} action={<Link href="/">{fr.actions.back}</Link>} />;

@@ -10,6 +10,10 @@ Les composants de `src/components/` sont regroupés par fonctionnalité
 dans `shared`, les primitives d'interface dans `ui` et les fournisseurs
 globaux dans `providers`. Les routes restent dans `src/app/`.
 
+Les fonctionnalités « Bientôt » sont visibles en développement uniquement.
+Elles sont masquées dans les builds de production, y compris les previews
+réalisées avec `next build`.
+
 ## Configuration locale
 
 Créer un seul fichier `.env` à la racine, non suivi par Git :

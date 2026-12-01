@@ -40,9 +40,9 @@ export function CategoryChips({
           </button>
         ))}
       </div>
-      <label className="sort-select" aria-label={fr.feed.sort}>
+      <label className="sort-select">
         <SlidersHorizontal size={15} />
-        <select value={sort} onChange={(event) => onSort(event.target.value as SortMode)}>
+        <select aria-label={fr.feed.sort} value={sort} onChange={(event) => onSort(event.target.value as SortMode)}>
           <option value="recent">{fr.feed.recent}</option>
           <option value="popular">{fr.feed.popular}</option>
           <option value="pinned">{fr.feed.pinned}</option>

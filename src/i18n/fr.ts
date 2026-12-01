@@ -4,8 +4,7 @@ export const fr = {
   },
   brand: "Santu Space",
   auth: {
-    welcome: "Bienvenue sur Santu Space",
-    subtitle: "Connectez-vous pour retrouver votre communauté.",
+    signInTitle: "Connexion",
     signIn: "Se connecter",
     signUp: "Créer un compte",
     firstName: "Prénom",
@@ -17,8 +16,8 @@ export const fr = {
     signInError: "Connexion impossible. Vérifiez vos identifiants et réessayez.",
     signUpError: "Impossible de créer le compte. Vérifiez les informations et réessayez.",
     sessionError: "Impossible de renouveler la session. Vérifiez votre connexion.",
-    noAccount: "Pas encore de compte ?",
-    hasAccount: "Vous avez déjà un compte ?",
+    noAccount: "Pas de compte ?",
+    hasAccount: "Déjà inscrit ?",
   },
   community: {
     search: "Rechercher dans cet espace…",

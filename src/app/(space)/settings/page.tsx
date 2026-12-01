@@ -13,8 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/shared/Toast";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { SkeletonSidebar } from "@/components/shared/Skeleton";
 import { Loader } from "@/components/shared/Loader";
+import { Upcoming } from "@/components/shared/Upcoming";
 
 export default function SettingsPage() {
   const { community: initialCommunity, currentUser, updateCommunity, categories: initialCategories } = useCommunity();
@@ -33,7 +33,7 @@ export default function SettingsPage() {
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (loading) return;
+    if (currentUser.role !== "admin") return;
     const targets = ["admin-overview", "admin-general", "admin-categories", "admin-reports"].map((id) => document.getElementById(id)).filter((node): node is HTMLElement => Boolean(node));
     const observer = new IntersectionObserver((entries) => {
       const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
@@ -41,10 +41,9 @@ export default function SettingsPage() {
     }, { rootMargin: "-20% 0px -60% 0px" });
     targets.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [loading]);
+  }, [currentUser.role]);
 
   if (currentUser.role !== "admin") return <EmptyState title={fr.settings.adminOnly} />;
-  if (reportsQuery.isError && !reportsQuery.data) return <EmptyState title={fr.state.error} action={<Button onClick={() => void reportsQuery.refetch()}>{fr.actions.retry}</Button>} />;
 
   function applyCategories(items: Category[]) {
     setCategories(items);
@@ -107,14 +106,14 @@ export default function SettingsPage() {
   return (
     <section className="settings-page">
       <div className="standard-page-heading"><div className="page-icon"><ShieldAlert size={23} /></div><div><p className="eyebrow">{initialCommunity.name}</p><h1>{fr.settings.title}</h1><p>{fr.settings.subtitle}</p></div></div>
-      {loading ? <Loader><SkeletonSidebar /></Loader> : <div className="admin-dashboard">
+      <div className="admin-dashboard">
         <aside className="admin-nav card">
           <div className="admin-nav-brand"><span><Settings2 size={18} /></span><div><strong>{fr.community.settings}</strong><small>{fr.settings.adminArea}</small></div></div>
           <nav aria-label={fr.settings.navigation}>
             <a href="#admin-overview" className={section === "admin-overview" ? "active" : undefined} aria-current={section === "admin-overview" ? "location" : undefined}><LayoutDashboard size={17} />{fr.settings.dashboard}</a>
             <a href="#admin-general" className={section === "admin-general" ? "active" : undefined} aria-current={section === "admin-general" ? "location" : undefined}><Settings2 size={17} />{fr.settings.general}</a>
             <a href="#admin-categories" className={section === "admin-categories" ? "active" : undefined} aria-current={section === "admin-categories" ? "location" : undefined}><ListTree size={17} />{fr.settings.categories}</a>
-            <a href="#admin-reports" className={section === "admin-reports" ? "active" : undefined} aria-current={section === "admin-reports" ? "location" : undefined}><ShieldAlert size={17} />{fr.settings.reports}<span>{reports.filter((report) => report.status === "pending").length}</span></a>
+            <a href="#admin-reports" className={section === "admin-reports" ? "active" : undefined} aria-current={section === "admin-reports" ? "location" : undefined}><ShieldAlert size={17} />{fr.settings.reports}{reportsQuery.data ? <span>{reports.filter((report) => report.status === "pending").length}</span> : null}</a>
           </nav>
           <div className="admin-nav-account"><strong>{currentUser.name}</strong><small>{fr.members.admin}</small></div>
         </aside>
@@ -122,14 +121,14 @@ export default function SettingsPage() {
           <section id="admin-overview" className="admin-overview">
             <Card><span className="admin-stat-icon"><Users size={19} /></span><div><strong>{initialCommunity.memberCount.toLocaleString("fr-FR")}</strong><small>{fr.settings.memberCount}</small></div></Card>
             <Card><span className="admin-stat-icon secondary"><FolderKanban size={19} /></span><div><strong>{categories.length}</strong><small>{fr.settings.categoryCount}</small></div></Card>
-            <Card><span className="admin-stat-icon warning"><ShieldAlert size={19} /></span><div><strong>{reports.filter((report) => report.status === "pending").length}</strong><small>{fr.settings.pendingReports}</small></div></Card>
+            <Card><span className="admin-stat-icon warning"><ShieldAlert size={19} /></span><div><strong>{reportsQuery.data ? reports.filter((report) => report.status === "pending").length : "—"}</strong><small>{fr.settings.pendingReports}</small></div></Card>
           </section>
           <Card id="admin-general" className="settings-card linkup-card">
             <div className="settings-card-heading"><span><Settings2 size={18} /></span><div><h2>{fr.settings.general}</h2><p>{fr.settings.subtitle}</p></div></div>
             <form onSubmit={(event) => void save(event)} className="settings-form">
               <label>{fr.settings.name}<input required value={name} onChange={(event) => setName(event.target.value)} /></label>
               <label>{fr.settings.description}<textarea required rows={5} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-              <div><span className="field-label">{fr.settings.banner}</span><div className="banner-uploader"><span>{initialCommunity.bannerLabel}</span><Button variant="secondary" disabled>{fr.community.soon}</Button></div></div>
+              <Upcoming><div><span className="field-label">{fr.settings.banner}</span><div className="banner-uploader"><span>{initialCommunity.bannerLabel}</span><Button variant="secondary" disabled>{fr.community.soon}</Button></div></div></Upcoming>
               <Button type="submit" disabled={saving}><Save size={16} />{saving ? fr.post.sending : fr.actions.save}</Button>
             </form>
           </Card>
@@ -148,10 +147,10 @@ export default function SettingsPage() {
           </Card>
           <Card id="admin-reports" className="reports-card linkup-card">
             <div className="settings-card-heading"><span><BarChart3 size={18} /></span><div><h2>{fr.settings.reports}</h2><p>{fr.settings.recentActivity}</p></div></div>
-            {reports.filter((report) => report.status === "pending").length ? reports.filter((report) => report.status === "pending").map((report) => <div className="report-item" key={report.id}><strong>{report.reason}</strong><Link className="report-link" href={`/posts/${report.postId}`}>{fr.settings.viewPost}</Link><small>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(report.createdAt))}</small><Button variant="secondary" size="sm" onClick={() => void resolveReport(report.id)}><Check size={14} />{fr.settings.resolve}</Button></div>) : <p className="report-empty">{fr.settings.noReports}</p>}
+            {loading ? <Loader /> : reportsQuery.isError && !reportsQuery.data ? <div role="alert">{fr.state.error} <Button variant="secondary" onClick={() => void reportsQuery.refetch()}>{fr.actions.retry}</Button></div> : reports.filter((report) => report.status === "pending").length ? reports.filter((report) => report.status === "pending").map((report) => <div className="report-item" key={report.id}><strong>{report.reason}</strong><Link className="report-link" href={`/posts/${report.postId}`}>{fr.settings.viewPost}</Link><small>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(report.createdAt))}</small><Button variant="secondary" size="sm" onClick={() => void resolveReport(report.id)}><Check size={14} />{fr.settings.resolve}</Button></div>) : <p className="report-empty">{fr.settings.noReports}</p>}
           </Card>
         </div>
-      </div>}
+      </div>
     </section>
   );
 }

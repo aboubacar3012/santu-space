@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, GraduationCap, Home, Info, Medal, Users } from "lucide-react";
 import { fr } from "@/i18n/fr";
 import { cn } from "@/lib/utils";
+import { Upcoming } from "@/components/shared/Upcoming";
 
 const links = [
   {
@@ -48,13 +49,13 @@ export function TabsNav() {
           {label}
         </Link>
       ))}
-      {disabled.map(({ label, icon: Icon }) => (
+      <Upcoming>{disabled.map(({ label, icon: Icon }) => (
         <span key={label} className="tab-item tab-disabled" aria-disabled="true">
           <Icon size={17} />
           {label}
           <small>{fr.community.soon}</small>
         </span>
-      ))}
+      ))}</Upcoming>
     </nav>
   );
 }

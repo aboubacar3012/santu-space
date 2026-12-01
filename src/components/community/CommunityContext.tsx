@@ -40,7 +40,7 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   if (selected === "!" || listQuery.isError) return <div role="alert">{fr.state.error}</div>;
-  if (!communities) return <Loader />;
+  if (!communities) return <Loader className="page-loader" />;
   if (!communities.length) return <div role="alert">{fr.community.noMembership}</div>;
   function selectCommunity(id: string) {
     if (!communities?.some((item) => item.id === id)) throw new Error(fr.state.error);
@@ -82,7 +82,7 @@ function CommunityScope({ children, communities, selectCommunity }: {
       </div>
     );
   }
-  if (!community || !currentUser) return <Loader />;
+  if (!community || !currentUser) return <Loader className="page-loader" />;
   return (
     <Context.Provider value={{
       community,

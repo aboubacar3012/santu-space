@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/lib/queries";
 import { Loader } from "@/components/shared/Loader";
+import { Upcoming } from "@/components/shared/Upcoming";
 import { fr } from "@/i18n/fr";
 import { CommunityBrand } from "@/components/community/CommunityBrand";
 import { SearchBar } from "@/components/search/SearchBar";
@@ -38,9 +39,9 @@ export function AppHeader() {
       <div className="header-main">
         <CommunityBrand />
         <SearchBar />
-        <nav className="header-actions" aria-label={fr.common.quickNavigation}>
+        <nav className={`header-actions${process.env.NODE_ENV === "production" ? " header-actions-production" : ""}`} aria-label={fr.common.quickNavigation}>
           <Suspense fallback={null}><MobileHomeLink /></Suspense>
-          <button
+          <Upcoming><button
             type="button"
             className="icon-button messages-disabled"
             disabled
@@ -48,7 +49,7 @@ export function AppHeader() {
           >
             <MessageCircle size={20} />
             <span>{fr.community.soon}</span>
-          </button>
+          </button></Upcoming>
           {notifications.data ? (
             <NotificationBell items={notifications.data} />
           ) : notifications.isError ? (
