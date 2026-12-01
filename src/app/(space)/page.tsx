@@ -27,16 +27,12 @@ const pageSize = 6;
 const FOCUS_TTL = 15_000;
 
 function arrange(posts: Post[], category: string, sort: SortMode) {
-  const next = posts.filter(
-    (post) => category === "all" || post.categoryId === category,
-  );
+  const next = posts.filter((post) => category === "all" || post.categoryId === category);
   if (sort === "popular") return [...next].sort((a, b) => b.likes - a.likes);
-  if (sort === "pinned")
-    return [...next].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  if (sort === "pinned") return [...next].sort((a, b) => Number(b.pinned) - Number(a.pinned));
   return [...next].sort(
     (a, b) =>
-      Number(b.pinned) - Number(a.pinned) ||
-      +new Date(b.createdAt) - +new Date(a.createdAt),
+      Number(b.pinned) - Number(a.pinned) || +new Date(b.createdAt) - +new Date(a.createdAt),
   );
 }
 
@@ -44,16 +40,38 @@ export default function CommunityPage() {
   const { currentUser, community, members, categories } = useCommunity();
   const client = useQueryClient();
   const postQuery = useQuery(queries.posts(currentUser.id));
-  const storedDrafts = useDrafts(`santu:drafts:posts:${community.id}:${currentUser.id}`, postDraftsSchema);
+  const storedDrafts = useDrafts(
+    `santu:drafts:posts:${community.id}:${currentUser.id}`,
+    postDraftsSchema,
+  );
   const [sendingIds, setSendingIds] = useState<string[]>([]);
-  const savedDraftIds = useMemo(() => new Set((postQuery.data ?? [])
-    .filter((post) => post.authorId === currentUser.id).map((post) => post.id)), [postQuery.data, currentUser.id]);
-  const posts = useMemo(() => [
-    ...storedDrafts.items.filter((draft) => !savedDraftIds.has(draft.id))
-      .map((draft): Post => ({ ...draft, status: sendingIds.includes(draft.id) ? "sending" : "failed" })),
-    ...(postQuery.data ?? []),
-  ], [storedDrafts.items, savedDraftIds, sendingIds, postQuery.data]);
-  const topMembers = useMemo(() => [...members].sort((a, b) => b.posts - a.posts).slice(0, 5), [members]);
+  const savedDraftIds = useMemo(
+    () =>
+      new Set(
+        (postQuery.data ?? [])
+          .filter((post) => post.authorId === currentUser.id)
+          .map((post) => post.id),
+      ),
+    [postQuery.data, currentUser.id],
+  );
+  const posts = useMemo(
+    () => [
+      ...storedDrafts.items
+        .filter((draft) => !savedDraftIds.has(draft.id))
+        .map(
+          (draft): Post => ({
+            ...draft,
+            status: sendingIds.includes(draft.id) ? "sending" : "failed",
+          }),
+        ),
+      ...(postQuery.data ?? []),
+    ],
+    [storedDrafts.items, savedDraftIds, sendingIds, postQuery.data],
+  );
+  const topMembers = useMemo(
+    () => [...members].sort((a, b) => b.posts - a.posts).slice(0, 5),
+    [members],
+  );
   const loading = postQuery.isPending;
   const error = postQuery.isError && !postQuery.data;
   const [selected, setSelected] = useState("all");
@@ -64,33 +82,28 @@ export default function CommunityPage() {
   const updateDrafts = storedDrafts.update;
   useEffect(() => {
     if (!storedDrafts.items.some((draft) => savedDraftIds.has(draft.id))) return;
-    try { updateDrafts((items) => items.filter((draft) => !savedDraftIds.has(draft.id))); }
-    catch { showToast(fr.feed.draftStorageError); }
+    try {
+      updateDrafts((items) => items.filter((draft) => !savedDraftIds.has(draft.id)));
+    } catch {
+      showToast(fr.feed.draftStorageError);
+    }
   }, [savedDraftIds, storedDrafts.items, updateDrafts, showToast]);
   const focus = useFocusRequest();
   const handledToken = useRef(0);
   const [appliedToken, setAppliedToken] = useState(0);
 
-  const target = focus
-    ? posts.find((post) => post.id === focus.postId)
-    : undefined;
+  const target = focus ? posts.find((post) => post.id === focus.postId) : undefined;
 
   // Une notification vise un post : on adapte filtre et pagination pour qu'il soit affiché (ajustement pendant le rendu)
   if (focus && target && appliedToken !== focus.token) {
     setAppliedToken(focus.token);
-    const nextCategory =
-      selected !== "all" && target.categoryId !== selected ? "all" : selected;
+    const nextCategory = selected !== "all" && target.categoryId !== selected ? "all" : selected;
     if (nextCategory !== selected) setSelected(nextCategory);
-    const position = arrange(posts, nextCategory, sort).findIndex(
-      (post) => post.id === target.id,
-    );
+    const position = arrange(posts, nextCategory, sort).findIndex((post) => post.id === target.id);
     if (position + 1 > visible) setVisible(position + 1);
   }
 
-  const filtered = useMemo(
-    () => arrange(posts, selected, sort),
-    [posts, selected, sort],
-  );
+  const filtered = useMemo(() => arrange(posts, selected, sort), [posts, selected, sort]);
 
   useEffect(() => {
     if (
@@ -145,12 +158,18 @@ export default function CommunityPage() {
     try {
       const saved = await api.createPost(post, currentUser.id, post.id);
       await client.cancelQueries({ queryKey: queries.posts(currentUser.id).queryKey });
-      client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => [saved, ...(items ?? []).filter((item) => item.id !== saved.id)]);
+      client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => [
+        saved,
+        ...(items ?? []).filter((item) => item.id !== saved.id),
+      ]);
       storedDrafts.update((items) => items.filter((item) => item.id !== post.id));
       void client.invalidateQueries({ queryKey: queries.community().queryKey });
       showToast(fr.feed.published);
-    } catch { showToast(fr.feed.failed); }
-    finally { setSendingIds((items) => items.filter((id) => id !== post.id)); }
+    } catch {
+      showToast(fr.feed.failed);
+    } finally {
+      setSendingIds((items) => items.filter((id) => id !== post.id));
+    }
   }
 
   async function loadMore() {
@@ -164,21 +183,25 @@ export default function CommunityPage() {
     <div className="community-page">
       <section className="feed-column">
         {storedDrafts.error ? <p role="alert">{fr.feed.draftStorageError}</p> : null}
-        {error ? <div role="alert"><EmptyState title={fr.state.error} action={
-          <Button onClick={() => void postQuery.refetch()}>
-            <AlertCircle size={16} />{fr.actions.retry}
-          </Button>
-        } /></div> : null}
+        {error ? (
+          <div role="alert">
+            <EmptyState
+              title={fr.state.error}
+              action={
+                <Button onClick={() => void postQuery.refetch()}>
+                  <AlertCircle size={16} />
+                  {fr.actions.retry}
+                </Button>
+              }
+            />
+          </div>
+        ) : null}
         <div className="page-intro">
           <p className="eyebrow">{community?.name ?? fr.brand}</p>
           <h1>{fr.feed.title}</h1>
           <p>{fr.feed.subtitle}</p>
         </div>
-        <PostComposer
-          user={currentUser}
-          categories={categories}
-          onPublish={publish}
-        />
+        <PostComposer user={currentUser} categories={categories} onPublish={publish} />
         <CategoryChips
           categories={categories}
           selected={selected}
@@ -195,15 +218,20 @@ export default function CommunityPage() {
           aria-busy={loading}
         >
           {loading ? (
-            <Loader className="post-skeleton-list" label={fr.common.loadingPosts}>{Array.from({ length: 3 }, (_, index) => (
-              <SkeletonPost key={index} />
-            ))}</Loader>
+            <Loader className="post-skeleton-list" label={fr.common.loadingPosts}>
+              {Array.from({ length: 3 }, (_, index) => (
+                <SkeletonPost key={index} />
+              ))}
+            </Loader>
           ) : filtered.length ? (
             filtered.slice(0, visible).map((post) => {
               const author = resolveAuthor(members, post.authorId);
-              const category =
-                categories.find((item) => item.id === post.categoryId) ??
-                { id: post.categoryId, name: fr.feed.categoryUnavailable, color: "neutral", order: 0 };
+              const category = categories.find((item) => item.id === post.categoryId) ?? {
+                id: post.categoryId,
+                name: fr.feed.categoryUnavailable,
+                color: "neutral",
+                order: 0,
+              };
               const lastCommenter = post.lastCommenterId
                 ? resolveAuthor(members, post.lastCommenterId)
                 : undefined;
@@ -211,9 +239,7 @@ export default function CommunityPage() {
                 <PostCard
                   key={post.id}
                   openToken={
-                    focus?.postId === post.id && focus.openComments
-                      ? focus.token
-                      : undefined
+                    focus?.postId === post.id && focus.openComments ? focus.token : undefined
                   }
                   post={post}
                   author={author}
@@ -223,28 +249,34 @@ export default function CommunityPage() {
                   user={currentUser}
                   onCommentCountChange={(delta, commenterId) =>
                     updatePostCaches(client, currentUser.id, post.id, (item) => ({
-                      ...item, commentCount: Math.max(0, item.commentCount + delta),
+                      ...item,
+                      commentCount: Math.max(0, item.commentCount + delta),
                       lastCommenterId: commenterId ?? item.lastCommenterId,
                     }))
                   }
                   onLike={() => {
-                    void api.toggleLike(post.id).then((reaction) =>
-                      updatePostCaches(client, currentUser.id, post.id, (item) => ({ ...item, ...reaction }))
-                    ).catch(() => showToast(fr.state.error));
+                    void api
+                      .toggleLike(post.id)
+                      .then((reaction) =>
+                        updatePostCaches(client, currentUser.id, post.id, (item) => ({
+                          ...item,
+                          ...reaction,
+                        })),
+                      )
+                      .catch(() => showToast(fr.state.error));
                   }}
                   onReport={async (reason) => {
                     await api.reportPost(post.id, reason);
                     void client.invalidateQueries({ queryKey: queries.reports().queryKey });
                     showToast(fr.report.sent);
                   }}
-                  onRetry={
-                    post.status === "failed"
-                      ? () => void retry(post)
-                      : undefined
-                  }
+                  onRetry={post.status === "failed" ? () => void retry(post) : undefined}
                   onDiscard={() => {
-                    try { storedDrafts.update((items) => items.filter((item) => item.id !== post.id)); }
-                    catch { showToast(fr.feed.draftStorageError); }
+                    try {
+                      storedDrafts.update((items) => items.filter((item) => item.id !== post.id));
+                    } catch {
+                      showToast(fr.feed.draftStorageError);
+                    }
                   }}
                 />
               );

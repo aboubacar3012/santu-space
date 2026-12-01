@@ -11,17 +11,18 @@ async function PostRoute({ params }: { params: Promise<{ id: string }> }) {
   return <PostDetail postId={id} />;
 }
 
-export default function PostPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function PostPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense
       fallback={
         <div className="detail-page">
-          <Link href="/" className="back-link"><ArrowLeft size={17} />{fr.actions.back}</Link>
-          <Loader><SkeletonPost detail /></Loader>
+          <Link href="/" className="back-link">
+            <ArrowLeft size={17} />
+            {fr.actions.back}
+          </Link>
+          <Loader>
+            <SkeletonPost detail />
+          </Loader>
         </div>
       }
     >
