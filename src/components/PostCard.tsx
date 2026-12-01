@@ -31,6 +31,7 @@ export function PostCard({
   onLike,
   onReport,
   onRetry,
+  onDiscard,
   onCommentCountChange,
 }: {
   post: Post;
@@ -41,8 +42,9 @@ export function PostCard({
   user: Member;
   openToken?: number;
   onLike: () => void;
-  onReport: (reason: string) => void;
+  onReport: (reason: string) => Promise<void>;
   onRetry?: () => void;
+  onDiscard?: () => void;
   onCommentCountChange: (delta: number, lastCommenterId?: string) => void;
 }) {
   const [reportOpen, setReportOpen] = useState(false);
@@ -109,6 +111,7 @@ export function PostCard({
                   <RotateCcw size={13} />
                   {fr.actions.retry}
                 </button>
+                <button type="button" onClick={onDiscard}>{fr.feed.discardDraft}</button>
               </>
             )}
           </div>

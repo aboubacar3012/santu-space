@@ -76,6 +76,14 @@ Prisma 6 conserve des alertes de dépendances dans son outil de configuration ;
 prévoir sa migration majeure et une revue de sécurité avant mise en production.
 Les secrets ou chaînes de connexion déjà exposés doivent être remplacés.
 
+Les brouillons sont conservés dans le stockage local du navigateur, par compte
+et communauté, jusqu'à publication ou suppression. Ils restent sur l'appareil
+après déconnexion : éviter les appareils partagés pour les contenus sensibles.
+Les clés de reprise sont conservées en base tant que le compte existe afin
+d'éviter les doublons, même après suppression d'un contenu. La présence indique
+une activité au cours des cinq dernières minutes, et non une connexion garantie.
+Le sélecteur propose uniquement les communautés dont le compte est membre.
+
 ## Vérification
 
 ```bash

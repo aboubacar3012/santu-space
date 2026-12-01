@@ -39,6 +39,7 @@ export type Community = {
   rules: string[];
   memberCount: number;
   onlineCount: number;
+  adminCount: number;
 };
 
 export type DeliveryStatus = "idle" | "sending" | "failed";

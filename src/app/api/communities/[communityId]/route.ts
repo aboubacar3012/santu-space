@@ -10,12 +10,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
   try {
     const { communityId } = await params;
     await requireMembership(communityId, request);
+    const now = new Date();
+    const recent = new Date(now.getTime() - 5 * 60_000);
     const community = await prisma.community.findUniqueOrThrow({
       where: { id: communityId },
       include: {
         categories: { orderBy: { order: "asc" } },
         memberships: {
-          include: { user: { include: { _count: { select: { posts: true } } } } },
+          include: { user: { include: {
+            _count: { select: { posts: { where: { communityId } } } },
+            sessions: { where: { expiresAt: { gt: now }, updatedAt: { gte: recent } }, select: { id: true }, take: 1 },
+          } } },
           where: { user: { isActive: true } },
         },
       },
@@ -28,10 +33,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
         role: role.toLowerCase(),
         joinedAt,
         posts: user._count.posts,
-        online: false,
+        online: user.sessions.length > 0,
       })),
       memberCount: community.memberships.length,
-      onlineCount: community.memberships.filter(({ user }) => user.isActive).length,
+      onlineCount: community.memberships.filter(({ user }) => user.sessions.length > 0).length,
+      adminCount: community.memberships.filter(({ role }) => role === MembershipRole.ADMIN).length,
     });
   } catch (error) {
     return apiError(error);

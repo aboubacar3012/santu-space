@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fr } from "@/i18n/fr";
 import type { Category, Member } from "@/types";
+import { postEditorSchema, useDrafts } from "@/lib/drafts";
+import { useCommunity } from "@/components/CommunityContext";
+import { useToast } from "@/components/Toast";
 
 type Draft = { title: string; content: string; categoryId: string };
 
@@ -20,19 +23,30 @@ export function PostComposer({
   onPublish: (draft: Draft) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<Draft>({
+  const [sending, setSending] = useState(false);
+  const { community } = useCommunity();
+  const { showToast } = useToast();
+  const editor = useDrafts(`santu:editor:post:${community.id}:${user.id}`, postEditorSchema);
+  const draft: Draft = editor.items[0] ?? {
     title: "",
     content: "",
     categoryId: categories[0]?.id ?? "",
-  });
+  };
+  function setDraft(next: Draft) {
+    try { editor.update(() => [next]); }
+    catch { showToast(fr.feed.draftStorageError); }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.title.trim() || !draft.content.trim()) return;
-    setOpen(false);
-    const submitted = draft;
-    setDraft({ title: "", content: "", categoryId: categories[0]?.id ?? "" });
-    await onPublish(submitted);
+    setSending(true);
+    try {
+      await onPublish(draft);
+      editor.update(() => []);
+      setOpen(false);
+    } catch { showToast(fr.feed.draftStorageError); }
+    finally { setSending(false); }
   }
 
   return (
@@ -50,6 +64,7 @@ export function PostComposer({
         </button>
       ) : (
         <form onSubmit={submit} className="composer-form">
+          {editor.error ? <p role="alert">{fr.feed.draftStorageError}</p> : null}
           <div className="composer-head">
             <Avatar member={user} />
             <strong>{user.name}</strong>
@@ -98,7 +113,11 @@ export function PostComposer({
               <ImagePlus size={16} />
               {fr.actions.attach} · {fr.community.soon}
             </Button>
-            <Button type="submit">
+            <Button variant="ghost" disabled={sending} onClick={() => {
+              try { editor.update(() => []); setOpen(false); }
+              catch { showToast(fr.feed.draftStorageError); }
+            }}>{fr.feed.discardDraft}</Button>
+            <Button type="submit" disabled={sending || editor.error}>
               <Send size={16} />
               {fr.actions.publish}
             </Button>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/server/auth";
+import { getSessionUserId, requireMembership } from "@/lib/server/auth";
 import { apiError } from "@/lib/server/api-response";
 import { z } from "zod";
 
@@ -9,8 +9,10 @@ const readSchema = z.object({ id: z.string().min(1).optional() }).strict();
 export async function GET(request: Request) {
   try {
     const recipientId = await getSessionUserId(request);
+    const communityId = new URL(request.url).searchParams.get("communityId");
+    if (communityId) await requireMembership(communityId, request);
     const notifications = await prisma.notification.findMany({
-      where: { recipientId },
+      where: { recipientId, ...(communityId ? { communityId } : {}) },
       orderBy: { createdAt: "desc" },
       take: 50,
     });
@@ -23,6 +25,8 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const recipientId = await getSessionUserId(request);
+    const communityId = new URL(request.url).searchParams.get("communityId");
+    if (communityId) await requireMembership(communityId, request);
     const body = await request.text();
     let input: unknown;
     try { input = body ? JSON.parse(body) : {}; }
@@ -31,8 +35,8 @@ export async function PATCH(request: Request) {
       throw error;
     }
     const { id } = readSchema.parse(input);
-    await prisma.notification.updateMany({ where: { recipientId, read: false, ...(id ? { id } : {}) }, data: { read: true } });
-    const notifications = await prisma.notification.findMany({ where: { recipientId }, orderBy: { createdAt: "desc" }, take: 50 });
+    await prisma.notification.updateMany({ where: { recipientId, read: false, ...(communityId ? { communityId } : {}), ...(id ? { id } : {}) }, data: { read: true } });
+    const notifications = await prisma.notification.findMany({ where: { recipientId, ...(communityId ? { communityId } : {}) }, orderBy: { createdAt: "desc" }, take: 50 });
     return NextResponse.json(notifications.map((item) => ({ ...item, type: item.type.toLowerCase() })));
   } catch (error) {
     return apiError(error);

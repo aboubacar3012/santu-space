@@ -15,6 +15,7 @@ export const community: Community = {
   ],
   memberCount: 1284,
   onlineCount: 68,
+  adminCount: 2,
 };
 
 export const categories: Category[] = [

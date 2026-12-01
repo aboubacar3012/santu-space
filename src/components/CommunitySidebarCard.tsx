@@ -34,7 +34,7 @@ export function CommunitySidebarCard({ community, user }: { community: Community
             </small>
           </span>
           <span>
-            <strong>2</strong>
+            <strong>{community.adminCount}</strong>
             <small>{fr.community.admins}</small>
           </span>
         </div>

@@ -68,6 +68,7 @@ model User {
   notificationActs  Notification[] @relation("NotificationActor")
   sessions          Session[]
   accounts          Account[]
+  mutationReceipts  MutationReceipt[]
 
   classesCreated      Classe[]
   classeMemberships   ClasseMember[]
@@ -76,6 +77,20 @@ model User {
   classeModulesAdded  ClasseModule[]
 
   @@map("users")
+}
+
+model MutationReceipt {
+  userId      String   @map("user_id")
+  key         String
+  kind        String
+  scope       String
+  requestHash String   @map("request_hash")
+  resourceId  String   @map("resource_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("mutation_receipts")
 }
 
 model Session {

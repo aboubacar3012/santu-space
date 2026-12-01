@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 import { ApiError } from "@/lib/server/auth";
+import { unstable_rethrow } from "next/navigation";
 
 export async function parseJson<T>(request: Request, schema: { parse: (value: unknown) => T }) {
   let value: unknown;
@@ -15,6 +16,7 @@ export async function parseJson<T>(request: Request, schema: { parse: (value: un
 }
 
 export function apiError(error: unknown) {
+  unstable_rethrow(error);
   if (error instanceof ApiError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }

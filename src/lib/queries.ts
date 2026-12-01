@@ -3,6 +3,7 @@ import { api } from "@/lib/api";
 import type { Post } from "@/types";
 
 export const queries = {
+  communities: () => queryOptions({ queryKey: ["communities"] as const, queryFn: api.getCommunities }),
   community: () => queryOptions({ queryKey: ["community"] as const, queryFn: api.getCommunity }),
   profile: () => queryOptions({ queryKey: ["profile"] as const, queryFn: api.getCurrentUser }),
   posts: (userId: string) => queryOptions({ queryKey: ["posts", userId] as const, queryFn: () => api.getPosts(userId) }),

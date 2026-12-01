@@ -1,9 +1,19 @@
 import type { AppNotification, Category, Comment, Community, Member, Post, Report } from "@/types";
 
-function communityPath() {
-  const id = process.env.NEXT_PUBLIC_COMMUNITY_ID;
+function communityId() {
+  const id = typeof window === "undefined"
+    ? process.env.NEXT_PUBLIC_COMMUNITY_ID
+    : sessionStorage.getItem("santu:community") || process.env.NEXT_PUBLIC_COMMUNITY_ID;
   if (!id) throw new Error("NEXT_PUBLIC_COMMUNITY_ID n'est pas configuré.");
-  return `/api/communities/${encodeURIComponent(id)}`;
+  return id;
+}
+
+function communityPath() {
+  return `/api/communities/${encodeURIComponent(communityId())}`;
+}
+
+function communityQuery() {
+  return `communityId=${encodeURIComponent(communityId())}`;
 }
 
 async function remote<T>(path: string, init?: RequestInit): Promise<T> {
@@ -53,10 +63,16 @@ async function getDatabaseCommunity() {
 }
 
 export const api = {
+  getCommunities: async () => remote<{ id: string; name: string }[]>("/api/communities"),
   getCommunity: async () => getDatabaseCommunity(),
-  getCurrentUser: async () => remote<Member>("/api/profile"),
+  search: async (query: string) => remote<{
+    posts: { id: string; title: string }[];
+    comments: { id: string; postId: string; content: string }[];
+    members: { id: string; name: string }[];
+  }>(`${communityPath()}/search?${new URLSearchParams({ q: query })}`),
+  getCurrentUser: async () => remote<Member>(`/api/profile?${communityQuery()}`),
   updateProfile: async (input: Pick<Member, "firstName" | "lastName" | "email" | "phone" | "showEmail" | "showPhone">) =>
-    remote<Member>("/api/profile", { method: "PATCH", body: JSON.stringify(input) }),
+    remote<Member>(`/api/profile?${communityQuery()}`, { method: "PATCH", body: JSON.stringify(input) }),
   getPosts: async (userId: string) => {
     const items: DatabasePost[] = [];
     let cursor: string | null = null;
@@ -77,15 +93,15 @@ export const api = {
   getComments: async (postId: string) =>
     (await remote<DatabaseComment[]>(`/api/posts/${encodeURIComponent(postId)}/comments`))
       .map((item) => ({ ...item, likes: item.likes.length })),
-  getNotifications: async () => remote<AppNotification[]>("/api/notifications"),
+  getNotifications: async () => remote<AppNotification[]>(`/api/notifications?${communityQuery()}`),
   getReports: async () => (await remote<DatabaseReport[]>(`${communityPath()}/reports`.replace("/api/communities/", "/api/admin/communities/")))
     .map((report): Report => ({ ...report, status: report.status === "PENDING" ? "pending" : "reviewed" })),
-  createPost: async (input: Pick<Post, "title" | "content" | "categoryId">, userId: string) => {
-    const item = await remote<Omit<DatabasePost, "_count" | "comments">>(`${communityPath()}/posts`, { method: "POST", body: JSON.stringify(input) });
+  createPost: async (input: Pick<Post, "title" | "content" | "categoryId">, userId: string, key?: string) => {
+    const item = await remote<Omit<DatabasePost, "_count" | "comments">>(`${communityPath()}/posts`, { method: "POST", body: JSON.stringify(input), headers: key ? { "Idempotency-Key": key } : undefined });
     return toPost({ ...item, _count: { comments: 0 }, comments: [] }, userId);
   },
-  createComment: async (postId: string, content: string, parentId: string | null) => {
-    const item = await remote<DatabaseComment>(`/api/posts/${encodeURIComponent(postId)}/comments`, { method: "POST", body: JSON.stringify({ content, parentId }) });
+  createComment: async (postId: string, content: string, parentId: string | null, key?: string) => {
+    const item = await remote<DatabaseComment>(`/api/posts/${encodeURIComponent(postId)}/comments`, { method: "POST", body: JSON.stringify({ content, parentId }), headers: key ? { "Idempotency-Key": key } : undefined });
     return { ...item, likes: item.likes.length };
   },
   toggleLike: async (postId: string) =>
@@ -93,11 +109,11 @@ export const api = {
   togglePin: async (postId: string, pinned: boolean) =>
     remote(`/api/posts/${encodeURIComponent(postId)}`, { method: "PATCH", body: JSON.stringify({ pinned }) }),
   deletePost: async (postId: string) => remote<void>(`/api/posts/${encodeURIComponent(postId)}`, { method: "DELETE" }),
-  markNotificationsRead: async () => remote<AppNotification[]>("/api/notifications", { method: "PATCH" }),
-  markNotificationRead: async (id: string) => remote<AppNotification[]>("/api/notifications", { method: "PATCH", body: JSON.stringify({ id }) }),
-  saveCategories: async (categories: Category[]) => remote<Category[]>(`${communityPath()}/categories`, {
+  markNotificationsRead: async () => remote<AppNotification[]>(`/api/notifications?${communityQuery()}`, { method: "PATCH" }),
+  markNotificationRead: async (id: string) => remote<AppNotification[]>(`/api/notifications?${communityQuery()}`, { method: "PATCH", body: JSON.stringify({ id }) }),
+  saveCategories: async (categories: Category[], replacements: { fromId: string; toId: string }[] = [], deletedIds: string[] = []) => remote<Category[]>(`${communityPath()}/categories`, {
     method: "PUT",
-    body: JSON.stringify({ categories: categories.map(({ id, name, color }) => ({ ...(id ? { id } : {}), name, color })) }),
+    body: JSON.stringify({ categories: categories.map(({ id, name, color }) => ({ ...(id ? { id } : {}), name, color })), replacements, deletedIds }),
   }),
   resolveReport: async (reportId: string) =>
     remote(`/api/admin/reports/${encodeURIComponent(reportId)}`, { method: "PATCH", body: JSON.stringify({ status: "REVIEWED" }) }),

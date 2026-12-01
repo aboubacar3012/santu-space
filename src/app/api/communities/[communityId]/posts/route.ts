@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireMembership } from "@/lib/server/auth";
 import { apiError, parseJson } from "@/lib/server/api-response";
 import { postSchema } from "@/lib/server/schemas";
+import { idempotentCreate } from "@/lib/server/idempotency";
 
 export async function GET(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
   try {
@@ -41,9 +42,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ com
     const input = await parseJson(request, postSchema);
     const category = await prisma.category.findFirst({ where: { id: input.categoryId, communityId }, select: { id: true } });
     if (!category) return NextResponse.json({ error: "Catégorie introuvable." }, { status: 422 });
-    const post = await prisma.post.create({
-      data: { ...input, communityId, authorId: userId },
-      include: { category: true, likes: { select: { userId: true } } },
+    const post = await prisma.$transaction(async (tx) => {
+      const include = { category: true, likes: { select: { userId: true } } } as const;
+      return idempotentCreate(tx, request, userId, "post", communityId, input,
+        () => tx.post.create({ data: { ...input, id: request.headers.get("Idempotency-Key") ?? undefined, communityId, authorId: userId }, include }),
+        (id) => tx.post.findUnique({ where: { id }, include }),
+      );
     });
     return NextResponse.json(post, { status: 201 });
   } catch (error) {

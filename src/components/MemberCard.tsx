@@ -9,7 +9,7 @@ export function MemberCard({ member }: { member: Member }) {
   const phone = member.showPhone ? member.phone : undefined;
 
   return (
-    <li className="member-row">
+    <li className="member-row" id={`member-${member.id}`}>
       <Avatar member={member} size="md" />
       <div className="member-row-main">
         <strong>{member.name}</strong>

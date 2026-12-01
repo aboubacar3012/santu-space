@@ -4,6 +4,7 @@ import { getSessionUserId, requireMembership } from "@/lib/server/auth";
 import { apiError, parseJson } from "@/lib/server/api-response";
 import { commentSchema } from "@/lib/server/schemas";
 import { fr } from "@/i18n/fr";
+import { idempotentCreate } from "@/lib/server/idempotency";
 
 export async function GET(request: Request, { params }: { params: Promise<{ postId: string }> }) {
   try {
@@ -37,8 +38,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ pos
       parentAuthorId = parent.authorId;
     }
     const comment = await prisma.$transaction(async (tx) => {
+      return idempotentCreate(tx, request, userId, "comment", postId, input, async () => {
       const created = await tx.comment.create({
-        data: { postId, authorId: userId, ...input },
+        data: { id: request.headers.get("Idempotency-Key") ?? undefined, postId, authorId: userId, ...input },
         include: { likes: { select: { userId: true } } },
       });
       const recipients = new Set([post.authorId, ...(parentAuthorId ? [parentAuthorId] : [])]);
@@ -54,6 +56,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pos
         }
       }
       return created;
+      }, (id) => tx.comment.findUnique({ where: { id }, include: { likes: { select: { userId: true } } } }));
     });
     return NextResponse.json(comment, { status: 201 });
   } catch (error) {

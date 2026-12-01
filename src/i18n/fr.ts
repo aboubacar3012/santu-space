@@ -19,6 +19,9 @@ export const fr = {
   },
   community: {
     search: "Rechercher dans cet espace…",
+    switchSpace: "Changer d'espace",
+    noMembership: "Vous n'êtes membre d'aucune communauté.",
+    chooseSpace: "Choisissez une communauté :",
     soon: "Bientôt",
     tabs: {
       community: "Communauté",
@@ -29,7 +32,7 @@ export const fr = {
       rankings: "Classements",
     },
     members: "membres",
-    online: "en ligne",
+    online: "actifs il y a moins de 5 min",
     admins: "administrateurs",
     settings: "Paramètres",
     explore: "Découvrir la communauté",
@@ -59,6 +62,13 @@ export const fr = {
     logout: "Déconnexion",
   },
   messages: "Messages",
+  search: {
+    results: "Résultats de recherche",
+    post: "Publication",
+    comment: "Commentaire",
+    member: "Membre",
+    empty: "Aucun résultat dans cet espace.",
+  },
   notifications: {
     title: "Notifications",
     allRead: "Tout est à jour",
@@ -73,6 +83,9 @@ export const fr = {
     profile: "Mon profil",
     settings: "Paramètres",
     signedInAs: "Connecté comme",
+    darkTheme: "Activer le mode sombre",
+    lightTheme: "Activer le mode clair",
+    themeError: "Impossible de mémoriser le thème sur cet appareil.",
   },
   profile: {
     title: "Mon profil",
@@ -121,6 +134,9 @@ export const fr = {
     writing: "Publication en cours…",
     failed: "Échec de l'envoi",
     retryPost: "Réessayer la publication",
+    discardDraft: "Supprimer le brouillon",
+    draftStorageError: "Impossible de lire ou enregistrer les brouillons sur cet appareil.",
+    categoryUnavailable: "Catégorie indisponible",
     attachmentAdded: "Pièce jointe sélectionnée",
     openEditor: "Ouvrir l'éditeur de publication",
     published: "Publication ajoutée au fil",
@@ -146,6 +162,8 @@ export const fr = {
     updated: "La publication a été mise à jour.",
     commentUpdated: "Le commentaire a été mis à jour.",
     commentDeleted: "Le commentaire a été supprimé.",
+    commentUpdateFailed: "Impossible de modifier le commentaire. Réessayez.",
+    commentDeleteFailed: "Impossible de supprimer le commentaire. Réessayez.",
   },
   members: {
     title: "Membres",
@@ -186,6 +204,8 @@ export const fr = {
     adminArea: "Espace administrateur",
     categoryAdded: "Nouvelle catégorie ajoutée.",
     categoryDeleted: "Catégorie supprimée.",
+    moveCategoryPosts: "Déplacer les publications vers",
+    deleteEmptyCategory: "Supprimer uniquement si la catégorie est vide",
     reportResolved: "Signalement traité.",
     bannerHint: "Utilisez une image horizontale légère (JPG ou PNG, 1 Mo max).",
     chooseBanner: "Choisir une bannière",
@@ -207,6 +227,7 @@ export const fr = {
     placeholder: "Contenu inapproprié, spam, information sensible…",
     submit: "Envoyer le signalement",
     sent: "Signalement envoyé à l'équipe de modération.",
+    failed: "Impossible d'envoyer le signalement. Réessayez.",
   },
   state: {
     loading: "Chargement en cours…",

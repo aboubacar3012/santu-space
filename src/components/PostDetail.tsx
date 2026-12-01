@@ -220,11 +220,10 @@ export function PostDetail({ postId }: { postId: string }) {
       <ReportDialog
         open={reportOpen}
         onClose={() => setReportOpen(false)}
-        onSubmit={(reason) => {
-          void api.reportPost(postId, reason).then(() => {
-            void client.invalidateQueries({ queryKey: queries.reports().queryKey });
-            showToast(fr.report.sent);
-          }).catch(() => showToast(fr.state.error));
+        onSubmit={async (reason) => {
+          await api.reportPost(postId, reason);
+          void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+          showToast(fr.report.sent);
         }}
       />
     </div>

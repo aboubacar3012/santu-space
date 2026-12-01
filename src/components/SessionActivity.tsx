@@ -54,6 +54,7 @@ export function SessionActivity() {
     window.addEventListener("wheel", activity, { passive: true });
     window.addEventListener("touchmove", activity, { passive: true });
     window.addEventListener("santu:unauthorized", unauthorized);
+    activity();
     return () => {
       active = false;
       if (timer) clearTimeout(timer);

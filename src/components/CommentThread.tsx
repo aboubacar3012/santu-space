@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CommentForm } from "@/components/CommentForm";
 import { fr } from "@/i18n/fr";
 import { relativeTime, resolveAuthor } from "@/lib/utils";
+import { useToast } from "@/components/Toast";
 import type { Author, Comment, Member } from "@/types";
 
 type CommentActions = {
@@ -15,22 +16,25 @@ type CommentActions = {
   onLike: (comment: Comment) => Promise<void>;
   onEdit: (comment: Comment, content: string) => Promise<void>;
   onDelete: (comment: Comment) => Promise<void>;
+  onDiscard: (comment: Comment) => Promise<void>;
 };
 
 export function CommentThread({
   comments,
   members,
   user,
+  draftPrefix,
   ...actions
 }: {
   comments: Comment[];
   members: Member[];
   user: Member;
+  draftPrefix: string;
 } & CommentActions) {
   return (
     <div className="comment-threads">
       {comments
-        .filter((comment) => !comment.parentId)
+        .filter((comment) => !comment.parentId || !comments.some((parent) => parent.id === comment.parentId))
         .map((comment) => {
           const author = resolveAuthor(members, comment.authorId);
           return (
@@ -41,6 +45,7 @@ export function CommentThread({
               replies={comments.filter((item) => item.parentId === comment.id)}
               members={members}
               user={user}
+              draftPrefix={draftPrefix}
               {...actions}
             />
           );
@@ -55,6 +60,7 @@ function CommentBranch({
   replies,
   members,
   user,
+  draftPrefix,
   ...actions
 }: {
   comment: Comment;
@@ -62,10 +68,11 @@ function CommentBranch({
   replies: Comment[];
   members: Member[];
   user: Member;
+  draftPrefix: string;
 } & CommentActions) {
   const [replying, setReplying] = useState(false);
   return (
-    <article className="comment-branch">
+    <article className="comment-branch" id={`comment-${comment.id}`}>
       <div className="comment-main">
         <Avatar member={author} size="md" />
         <div className="comment-body">
@@ -79,6 +86,7 @@ function CommentBranch({
           {replying ? (
             <CommentForm
               user={user}
+              draftKey={`${draftPrefix}:${comment.id}`}
               compact
               placeholder={`${fr.post.replyTo} ${author.name}…`}
               onSubmit={(content) => actions.onReply(content, comment.id)}
@@ -90,7 +98,7 @@ function CommentBranch({
               {replies.map((reply) => {
                 const replyAuthor = resolveAuthor(members, reply.authorId);
                 return (
-                  <div className="nested-comment" key={reply.id}>
+                  <div className="nested-comment" key={reply.id} id={`comment-${reply.id}`}>
                     <Avatar member={replyAuthor} size="sm" />
                     <div>
                       <CommentEntry
@@ -122,6 +130,7 @@ function CommentEntry({
   onLike,
   onEdit,
   onDelete,
+  onDiscard,
   onReplyClick,
 }: {
   comment: Comment;
@@ -133,6 +142,8 @@ function CommentEntry({
 } & Omit<CommentActions, "onReply">) {
   const [editing, setEditing] = useState(false);
   const [content, setContent] = useState(comment.content);
+  const [editError, setEditError] = useState(false);
+  const { showToast } = useToast();
   const isAuthor = comment.authorId === user.id;
   const canDelete = isAuthor || user.role === "admin" || user.role === "moderator";
   void onReply;
@@ -149,8 +160,13 @@ function CommentEntry({
             className="comment-edit-form"
             onSubmit={async (event) => {
               event.preventDefault();
-              await onEdit(comment, content);
-              setEditing(false);
+              setEditError(false);
+              try {
+                await onEdit(comment, content);
+                setEditing(false);
+              } catch {
+                setEditError(true);
+              }
             }}
           >
             <textarea
@@ -159,6 +175,7 @@ function CommentEntry({
               value={content}
               onChange={(event) => setContent(event.target.value)}
             />
+            {editError ? <p role="alert">{fr.post.commentUpdateFailed}</p> : null}
             <div>
               <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
                 {fr.actions.cancel}
@@ -173,11 +190,11 @@ function CommentEntry({
         )}
       </div>
       <div className="comment-meta">
-        <button type="button" onClick={() => void onLike(comment)}>
+        <button type="button" disabled={Boolean(comment.status)} onClick={() => void onLike(comment)}>
           <Heart size={compact ? 12 : 13} />
           {comment.likes}
         </button>
-        {!compact && onReplyClick ? (
+        {!compact && onReplyClick && !comment.status ? (
           <button type="button" onClick={onReplyClick}>
             <MessageCircle size={13} />
             {fr.actions.reply}
@@ -190,7 +207,7 @@ function CommentEntry({
           </button>
         ) : null}
         {canDelete && !comment.status ? (
-          <button type="button" className="failed-label" onClick={() => void onDelete(comment)}>
+          <button type="button" className="failed-label" onClick={() => void onDelete(comment).catch(() => showToast(fr.post.commentDeleteFailed))}>
             <Trash2 size={12} />
             {fr.actions.delete}
           </button>
@@ -199,10 +216,10 @@ function CommentEntry({
           <span className="sending-label">{fr.post.sending}</span>
         ) : null}
         {comment.status === "failed" ? (
-          <button type="button" className="failed-label" onClick={() => void onRetry(comment)}>
+          <><button type="button" className="failed-label" onClick={() => void onRetry(comment)}>
             <RotateCcw size={13} />
             {fr.actions.retry}
-          </button>
+          </button><button type="button" onClick={() => void onDiscard(comment)}>{fr.feed.discardDraft}</button></>
         ) : null}
       </div>
     </>

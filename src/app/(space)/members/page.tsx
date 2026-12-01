@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCommunity } from "@/components/CommunityContext";
 import { fr } from "@/i18n/fr";
 import type { MemberRole } from "@/types";
@@ -13,6 +13,14 @@ export default function MembersPage() {
   const { community, members } = useCommunity();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<"all" | MemberRole>("all");
+  useEffect(() => {
+    const scroll = () => {
+      if (window.location.hash.startsWith("#member-")) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    };
+    scroll();
+    window.addEventListener("hashchange", scroll);
+    return () => window.removeEventListener("hashchange", scroll);
+  }, []);
 
   const filtered = useMemo(() => members.filter((member) =>
     (role === "all" || member.role === role) && member.name.toLowerCase().includes(query.toLowerCase().trim()),

@@ -21,6 +21,7 @@ import { useToast } from "@/components/Toast";
 import { focusPost, useFocusRequest } from "@/lib/focus-post";
 import { Loader } from "@/components/Loader";
 import { resolveAuthor } from "@/lib/utils";
+import { postDraftsSchema, useDrafts } from "@/lib/drafts";
 
 const pageSize = 6;
 const FOCUS_TTL = 15_000;
@@ -43,8 +44,15 @@ export default function CommunityPage() {
   const { currentUser, community, members, categories } = useCommunity();
   const client = useQueryClient();
   const postQuery = useQuery(queries.posts(currentUser.id));
-  const [drafts, setDrafts] = useState<Post[]>([]);
-  const posts = useMemo(() => [...drafts, ...(postQuery.data ?? [])], [drafts, postQuery.data]);
+  const storedDrafts = useDrafts(`santu:drafts:posts:${community.id}:${currentUser.id}`, postDraftsSchema);
+  const [sendingIds, setSendingIds] = useState<string[]>([]);
+  const savedDraftIds = useMemo(() => new Set((postQuery.data ?? [])
+    .filter((post) => post.authorId === currentUser.id).map((post) => post.id)), [postQuery.data, currentUser.id]);
+  const posts = useMemo(() => [
+    ...storedDrafts.items.filter((draft) => !savedDraftIds.has(draft.id))
+      .map((draft): Post => ({ ...draft, status: sendingIds.includes(draft.id) ? "sending" : "failed" })),
+    ...(postQuery.data ?? []),
+  ], [storedDrafts.items, savedDraftIds, sendingIds, postQuery.data]);
   const topMembers = useMemo(() => [...members].sort((a, b) => b.posts - a.posts).slice(0, 5), [members]);
   const loading = postQuery.isPending;
   const error = postQuery.isError && !postQuery.data;
@@ -53,6 +61,12 @@ export default function CommunityPage() {
   const [visible, setVisible] = useState(pageSize);
   const [loadingMore, setLoadingMore] = useState(false);
   const { showToast } = useToast();
+  const updateDrafts = storedDrafts.update;
+  useEffect(() => {
+    if (!storedDrafts.items.some((draft) => savedDraftIds.has(draft.id))) return;
+    try { updateDrafts((items) => items.filter((draft) => !savedDraftIds.has(draft.id))); }
+    catch { showToast(fr.feed.draftStorageError); }
+  }, [savedDraftIds, storedDrafts.items, updateDrafts, showToast]);
   const focus = useFocusRequest();
   const handledToken = useRef(0);
   const [appliedToken, setAppliedToken] = useState(0);
@@ -104,9 +118,9 @@ export default function CommunityPage() {
     categoryId: string;
     attachment?: string;
   }) {
-    const optimistic: Post = {
+    const optimistic = {
       ...draft,
-      id: `optimistic-${Date.now()}`,
+      id: crypto.randomUUID(),
       authorId: currentUser.id,
       excerpt: draft.content,
       createdAt: new Date().toISOString(),
@@ -114,44 +128,29 @@ export default function CommunityPage() {
       liked: false,
       commentCount: 0,
       pinned: false,
-      status: "sending",
+      status: "failed" as const,
     };
-    setDrafts((items) => [optimistic, ...items]);
     try {
-      const saved = await api.createPost(draft, currentUser.id);
-      await client.cancelQueries({ queryKey: queries.posts(currentUser.id).queryKey });
-      client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => [saved, ...(items ?? []).filter((item) => item.id !== saved.id)]);
-      setDrafts((items) => items.filter((post) => post.id !== optimistic.id));
-      void client.invalidateQueries({ queryKey: queries.community().queryKey });
-      showToast(fr.feed.published);
+      storedDrafts.update((items) => [optimistic, ...items]);
     } catch {
-      setDrafts((items) =>
-        items.map((post) =>
-          post.id === optimistic.id ? { ...post, status: "failed" } : post,
-        ),
-      );
+      showToast(fr.feed.draftStorageError);
+      throw new Error(fr.feed.draftStorageError);
     }
+    await retry(optimistic);
   }
 
   async function retry(post: Post) {
-    setDrafts((items) =>
-      items.map((item) =>
-        item.id === post.id ? { ...item, status: "sending" } : item,
-      ),
-    );
+    if (sendingIds.includes(post.id)) return;
+    setSendingIds((items) => [...items, post.id]);
     try {
-      const saved = await api.createPost(post, currentUser.id);
+      const saved = await api.createPost(post, currentUser.id, post.id);
       await client.cancelQueries({ queryKey: queries.posts(currentUser.id).queryKey });
       client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => [saved, ...(items ?? []).filter((item) => item.id !== saved.id)]);
-      setDrafts((items) => items.filter((item) => item.id !== post.id));
+      storedDrafts.update((items) => items.filter((item) => item.id !== post.id));
       void client.invalidateQueries({ queryKey: queries.community().queryKey });
-    } catch {
-      setDrafts((items) =>
-        items.map((item) =>
-          item.id === post.id ? { ...item, status: "failed" } : item,
-        ),
-      );
-    }
+      showToast(fr.feed.published);
+    } catch { showToast(fr.feed.failed); }
+    finally { setSendingIds((items) => items.filter((id) => id !== post.id)); }
   }
 
   async function loadMore() {
@@ -161,23 +160,15 @@ export default function CommunityPage() {
     setLoadingMore(false);
   }
 
-  if (error) {
-    return (
-      <EmptyState
-        title={fr.state.error}
-        action={
-          <Button onClick={() => void postQuery.refetch()}>
-            <AlertCircle size={16} />
-            {fr.actions.retry}
-          </Button>
-        }
-      />
-    );
-  }
-
   return (
     <div className="community-page">
       <section className="feed-column">
+        {storedDrafts.error ? <p role="alert">{fr.feed.draftStorageError}</p> : null}
+        {error ? <div role="alert"><EmptyState title={fr.state.error} action={
+          <Button onClick={() => void postQuery.refetch()}>
+            <AlertCircle size={16} />{fr.actions.retry}
+          </Button>
+        } /></div> : null}
         <div className="page-intro">
           <p className="eyebrow">{community?.name ?? fr.brand}</p>
           <h1>{fr.feed.title}</h1>
@@ -218,7 +209,7 @@ export default function CommunityPage() {
               const author = resolveAuthor(members, post.authorId);
               const category =
                 categories.find((item) => item.id === post.categoryId) ??
-                categories[0];
+                { id: post.categoryId, name: fr.feed.categoryUnavailable, color: "neutral", order: 0 };
               const lastCommenter = post.lastCommenterId
                 ? resolveAuthor(members, post.lastCommenterId)
                 : undefined;
@@ -247,23 +238,26 @@ export default function CommunityPage() {
                       updatePostCaches(client, currentUser.id, post.id, (item) => ({ ...item, ...reaction }))
                     ).catch(() => showToast(fr.state.error));
                   }}
-                  onReport={(reason) => {
-                    void api.reportPost(post.id, reason).then(() => {
-                      void client.invalidateQueries({ queryKey: queries.reports().queryKey });
-                      showToast(fr.report.sent);
-                    }).catch(() => showToast(fr.state.error));
+                  onReport={async (reason) => {
+                    await api.reportPost(post.id, reason);
+                    void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+                    showToast(fr.report.sent);
                   }}
                   onRetry={
                     post.status === "failed"
                       ? () => void retry(post)
                       : undefined
                   }
+                  onDiscard={() => {
+                    try { storedDrafts.update((items) => items.filter((item) => item.id !== post.id)); }
+                    catch { showToast(fr.feed.draftStorageError); }
+                  }}
                 />
               );
             })
-          ) : (
+          ) : !error ? (
             <EmptyState title={fr.feed.empty} description={fr.feed.emptyHint} />
-          )}
+          ) : null}
         </div>
         {!loading && filtered.length ? (
           <Pagination

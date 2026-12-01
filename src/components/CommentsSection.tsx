@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queries } from "@/lib/queries";
 import { api } from "@/lib/api";
@@ -12,6 +12,8 @@ import { CommentThread } from "@/components/CommentThread";
 import { EmptyState } from "@/components/EmptyState";
 import { useToast } from "@/components/Toast";
 import { Loader } from "@/components/Loader";
+import { useCommunity } from "@/components/CommunityContext";
+import { commentDraftsSchema, useDrafts } from "@/lib/drafts";
 
 type Props = {
   postId: string;
@@ -23,9 +25,15 @@ type Props = {
 
 export function CommentsSection({ postId, members, user, variant = "page", onCountChange }: Props) {
   const client = useQueryClient();
+  const { community } = useCommunity();
   const query = useQuery(queries.comments(postId));
-  const [drafts, setDrafts] = useState<Comment[]>([]);
-  const comments = useMemo(() => [...(query.data ?? []), ...drafts], [query.data, drafts]);
+  const storedDrafts = useDrafts(`santu:drafts:comments:${community.id}:${user.id}:${postId}`, commentDraftsSchema);
+  const [sendingIds, setSendingIds] = useState<string[]>([]);
+  const savedDraftIds = useMemo(() => new Set((query.data ?? []).filter((item) => item.authorId === user.id).map((item) => item.id)), [query.data, user.id]);
+  const comments = useMemo(() => [...(query.data ?? []), ...storedDrafts.items.filter((draft) => !savedDraftIds.has(draft.id)).map((draft): Comment => ({
+    ...draft, status: sendingIds.includes(draft.id) ? "sending" : "failed",
+  }))], [query.data, storedDrafts.items, savedDraftIds, sendingIds]);
+  const editorPrefix = `santu:editor:comment:${community.id}:${user.id}:${postId}`;
   const loading = query.isPending;
   const error = query.isError && !query.data;
   const setComments = (update: (items: Comment[]) => Comment[]) => {
@@ -33,51 +41,52 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
     client.setQueryData(queries.comments(postId).queryKey, (items) => update(items ?? []));
   };
   const { showToast } = useToast();
+  const updateDrafts = storedDrafts.update;
+  useEffect(() => {
+    if (!storedDrafts.items.some((draft) => savedDraftIds.has(draft.id))) return;
+    try { updateDrafts((items) => items.filter((draft) => !savedDraftIds.has(draft.id))); }
+    catch { showToast(fr.feed.draftStorageError); }
+  }, [savedDraftIds, storedDrafts.items, updateDrafts, showToast]);
   const inline = variant === "inline";
+  useEffect(() => {
+    if (loading || !window.location.hash.startsWith("#comment-")) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [loading, comments]);
 
   async function submit(content: string, parentId: string | null) {
-    const optimistic: Comment = {
-      id: `optimistic-${Date.now()}`,
+    const optimistic = {
+      id: crypto.randomUUID(),
       postId,
       authorId: user.id,
       content,
       parentId,
       createdAt: new Date().toISOString(),
       likes: 0,
-      status: "sending",
+      status: "failed" as const,
     };
-    setDrafts((items) => [...items, optimistic]);
     try {
-      const saved = await api.createComment(postId, content, parentId);
-      await client.cancelQueries({ queryKey: queries.comments(postId).queryKey });
-      setComments((items) => [...items.filter((item) => item.id !== saved.id), saved]);
-      setDrafts((items) => items.filter((item) => item.id !== optimistic.id));
-      void client.invalidateQueries({ queryKey: queries.comments(postId).queryKey });
-      onCountChange?.(1, user.id);
-      showToast(fr.post.sent);
+      storedDrafts.update((items) => [...items, optimistic]);
     } catch {
-      setDrafts((items) =>
-        items.map((item) => (item.id === optimistic.id ? { ...item, status: "failed" } : item)),
-      );
+      showToast(fr.feed.draftStorageError);
+      throw new Error(fr.feed.draftStorageError);
     }
+    await retry(optimistic);
   }
 
   async function retry(comment: Comment) {
-    setDrafts((items) =>
-      items.map((item) => (item.id === comment.id ? { ...item, status: "sending" } : item)),
-    );
+    if (sendingIds.includes(comment.id)) return;
+    setSendingIds((items) => [...items, comment.id]);
     try {
-      const saved = await api.createComment(postId, comment.content, comment.parentId);
+      const saved = await api.createComment(postId, comment.content, comment.parentId, comment.id);
       await client.cancelQueries({ queryKey: queries.comments(postId).queryKey });
+      const alreadyLoaded = client.getQueryData(queries.comments(postId).queryKey)?.some((item) => item.id === saved.id);
       setComments((items) => [...items.filter((item) => item.id !== saved.id), saved]);
-      setDrafts((items) => items.filter((item) => item.id !== comment.id));
+      storedDrafts.update((items) => items.filter((item) => item.id !== comment.id));
       void client.invalidateQueries({ queryKey: queries.comments(postId).queryKey });
-      onCountChange?.(1, user.id);
-    } catch {
-      setDrafts((items) =>
-        items.map((item) => (item.id === comment.id ? { ...item, status: "failed" } : item)),
-      );
-    }
+      if (!alreadyLoaded) onCountChange?.(1, user.id);
+      showToast(fr.post.sent);
+    } catch { showToast(fr.post.commentFailed); }
+    finally { setSendingIds((items) => items.filter((id) => id !== comment.id)); }
   }
 
   async function like(comment: Comment) {
@@ -119,7 +128,7 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
   }
 
   const composer = (
-    <CommentForm user={user} compact={inline} onSubmit={(content) => submit(content, null)} />
+    <CommentForm user={user} draftKey={`${editorPrefix}:root`} compact={inline} onSubmit={(content) => submit(content, null)} />
   );
 
   return (
@@ -135,28 +144,30 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
         </div>
       )}
       {inline ? composer : <Card className="comment-composer-card">{composer}</Card>}
-      {loading ? (
-        <Loader className="comments-status" />
-      ) : error ? (
-        <p className="comments-status" role="alert">
-          {fr.state.error}
-        </p>
-      ) : comments.length ? (
+      {storedDrafts.error ? <p role="alert">{fr.feed.draftStorageError}</p> : null}
+      {loading ? <Loader className="comments-status" /> : null}
+      {error ? <p className="comments-status" role="alert">{fr.state.error}</p> : null}
+      {comments.length ? (
         <CommentThread
           comments={comments}
           members={members}
           user={user}
+          draftPrefix={editorPrefix}
           onReply={submit}
           onRetry={retry}
           onLike={like}
           onEdit={edit}
           onDelete={remove}
+          onDiscard={async (comment) => {
+            try { storedDrafts.update((items) => items.filter((item) => item.id !== comment.id)); }
+            catch { showToast(fr.feed.draftStorageError); }
+          }}
         />
-      ) : inline ? (
+      ) : !loading && !error && inline ? (
         <p className="comments-status">{fr.post.noComments}</p>
-      ) : (
+      ) : !loading && !error ? (
         <EmptyState title={fr.post.noComments} />
-      )}
+      ) : null}
     </section>
   );
 }

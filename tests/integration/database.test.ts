@@ -6,12 +6,15 @@ import { after, test } from "node:test";
 import { prisma } from "../../src/lib/prisma";
 import { auth } from "../../src/lib/auth";
 import { GET as getCommunity } from "../../src/app/api/communities/[communityId]/route";
+import { GET as getCommunities } from "../../src/app/api/communities/route";
+import { GET as searchCommunity } from "../../src/app/api/communities/[communityId]/search/route";
+import { PUT as saveCategories } from "../../src/app/api/communities/[communityId]/categories/route";
 import { POST as createPost } from "../../src/app/api/communities/[communityId]/posts/route";
 import { DELETE as deletePost, GET as getPost, PATCH as updatePost } from "../../src/app/api/posts/[postId]/route";
 import { POST as createComment } from "../../src/app/api/posts/[postId]/comments/route";
 import { POST as likePost } from "../../src/app/api/posts/[postId]/likes/route";
 import { POST as likeComment } from "../../src/app/api/comments/[commentId]/likes/route";
-import { PATCH as updateProfile } from "../../src/app/api/profile/route";
+import { GET as getProfile, PATCH as updateProfile } from "../../src/app/api/profile/route";
 import { GET as getReports } from "../../src/app/api/admin/communities/[communityId]/reports/route";
 import { fr } from "../../src/i18n/fr";
 
@@ -137,6 +140,79 @@ test("connexion obligatoire, inscription, droits et expiration glissante", async
       categories: { create: { name: "Catégorie étrangère", color: "lagon", order: 0 } },
     }, include: { categories: true } });
     foreignCommunityId = foreignCommunity.id;
+    await prisma.membership.create({ data: { userId, communityId: foreignCommunity.id, role: "ADMIN" } });
+    const foreignParams = { params: Promise.resolve({ communityId: foreignCommunity.id }) };
+    const allSpaces = await getCommunities(new Request(`${origin}/api/communities`, { headers }));
+    assert.equal(allSpaces.status, 200);
+    assert.ok((await allSpaces.json()).some((space: { id: string }) => space.id === foreignCommunity.id));
+    const foreignProfile = await getProfile(new Request(`${origin}/api/profile?communityId=${foreignCommunity.id}`, { headers }));
+    assert.equal((await foreignProfile.json()).role, "admin");
+    const forbiddenProfile = await getProfile(new Request(`${origin}/api/profile?communityId=${foreignCommunity.id}`, { headers: secondHeaders }));
+    assert.equal(forbiddenProfile.status, 403);
+    const forbiddenSearch = await searchCommunity(new Request(`${origin}/api/communities/${foreignCommunity.id}/search?q=test`, { headers: secondHeaders }), foreignParams);
+    assert.equal(forbiddenSearch.status, 403);
+    await prisma.membership.createMany({ data: [
+      { userId: secondUser.id, communityId: foreignCommunity.id },
+      { userId: third.id, communityId: foreignCommunity.id },
+    ] });
+    const destination = await prisma.category.create({ data: { communityId: foreignCommunity.id, name: "Destination", color: "green", order: 1 } });
+    const searchable = await prisma.post.create({ data: {
+      communityId: foreignCommunity.id, authorId: userId, categoryId: foreignCommunity.categories[0].id,
+      title: "RechercheUnique", content: "Contenu",
+    } });
+    await prisma.comment.create({ data: { postId: searchable.id, authorId: third.id, content: "RechercheUnique dans le commentaire" } });
+    const search = await searchCommunity(new Request(`${origin}/api/communities/${foreignCommunity.id}/search?q=RechercheUnique`, { headers }), foreignParams);
+    assert.equal(search.status, 200);
+    const searchResults = await search.json();
+    assert.deepEqual(searchResults.posts.map((item: { id: string }) => item.id), [searchable.id]);
+    assert.equal(searchResults.comments.length, 1);
+    const memberSearch = await searchCommunity(new Request(`${origin}/api/communities/${foreignCommunity.id}/search?q=Troisi%C3%A8me`, { headers }), foreignParams);
+    assert.equal((await memberSearch.json()).members[0].id, third.id);
+    const otherSearch = await searchCommunity(new Request(`${origin}/api/communities/${communityId}/search?q=RechercheUnique`, { headers }), communityParams);
+    assert.equal((await otherSearch.json()).posts.length, 0);
+
+    const key = randomUUID();
+    const postBody = { title: "Reprise temporaire", content: "Test", categoryId: destination.id };
+    const sendPost = (body = postBody) => createPost(new Request(`${origin}/api/communities/${foreignCommunity.id}/posts`, {
+      method: "POST", headers: { ...headers, "Idempotency-Key": key }, body: JSON.stringify(body),
+    }), foreignParams);
+    const [firstAttempt, repeatedAttempt] = await Promise.all([sendPost(), sendPost()]);
+    assert.equal(firstAttempt.status, 201, await firstAttempt.clone().text());
+    assert.equal(repeatedAttempt.status, 201, await repeatedAttempt.clone().text());
+    const retryPostId = (await firstAttempt.json()).id as string;
+    assert.equal(retryPostId, key);
+    assert.equal((await repeatedAttempt.json()).id, retryPostId);
+    assert.equal((await sendPost({ ...postBody, title: "Autre contenu" })).status, 409);
+
+    const commentKey = randomUUID();
+    const retryPostParams = { params: Promise.resolve({ postId: retryPostId }) };
+    const sendComment = (content = "Réponse idempotente") => createComment(new Request(`${origin}/api/posts/${retryPostId}/comments`, {
+      method: "POST", headers: { ...secondHeaders, "Idempotency-Key": commentKey },
+      body: JSON.stringify({ content, parentId: null }),
+    }), retryPostParams);
+    const [firstComment, repeatedComment] = await Promise.all([sendComment(), sendComment()]);
+    assert.equal(firstComment.status, 201, await firstComment.clone().text());
+    assert.equal(repeatedComment.status, 201, await repeatedComment.clone().text());
+    assert.equal((await firstComment.json()).id, commentKey);
+    assert.equal((await repeatedComment.json()).id, commentKey);
+    assert.equal(await prisma.notification.count({ where: { postId: retryPostId } }), 1);
+    assert.equal((await sendComment("Autre réponse")).status, 409);
+    await prisma.post.delete({ where: { id: retryPostId } });
+    assert.equal((await sendPost()).status, 410);
+
+    const categoryPayload = [{ id: destination.id, name: destination.name, color: destination.color }];
+    const save = (replacements: { fromId: string; toId: string }[]) => saveCategories(new Request(`${origin}/api/communities/${foreignCommunity.id}/categories`, {
+      method: "PUT", headers, body: JSON.stringify({ categories: categoryPayload, replacements, deletedIds: [foreignCommunity.categories[0].id] }),
+    }), foreignParams);
+    const stale = await saveCategories(new Request(`${origin}/api/communities/${foreignCommunity.id}/categories`, {
+      method: "PUT", headers, body: JSON.stringify({ categories: categoryPayload }),
+    }), foreignParams);
+    assert.equal(stale.status, 409);
+    assert.equal((await save([])).status, 409);
+    assert.equal((await save([{ fromId: foreignCommunity.categories[0].id, toId: category.id }])).status, 422);
+    assert.equal((await prisma.post.findUniqueOrThrow({ where: { id: searchable.id } })).categoryId, foreignCommunity.categories[0].id);
+    assert.equal((await save([{ fromId: foreignCommunity.categories[0].id, toId: destination.id }])).status, 200);
+    assert.equal((await prisma.post.findUniqueOrThrow({ where: { id: searchable.id } })).categoryId, destination.id);
     for (const [categoryId, status] of [[category.id, 200], [foreignCommunity.categories[0].id, 422], [randomUUID(), 422]] as const) {
       const result = await updatePost(new Request(`${origin}/api/posts/${postId}`, {
         method: "PATCH", headers, body: JSON.stringify({ categoryId }),
@@ -199,6 +275,13 @@ test("connexion obligatoire, inscription, droits et expiration glissante", async
     assert.equal(count(third.id, fr.notifications.likedComment), 1);
 
     const currentSession = await prisma.session.findFirstOrThrow({ where: { userId } });
+    await prisma.session.updateMany({ where: { userId }, data: { updatedAt: new Date(Date.now() - 6 * 60_000) } });
+    const inactiveStats = await (await getCommunity(new Request(`${origin}/api/communities/${communityId}`, { headers }), communityParams)).json();
+    assert.equal(inactiveStats.members.find((member: { id: string }) => member.id === userId).online, false);
+    await prisma.session.update({ where: { id: currentSession.id }, data: { updatedAt: new Date() } });
+    const activeStats = await (await getCommunity(new Request(`${origin}/api/communities/${communityId}`, { headers }), communityParams)).json();
+    assert.equal(activeStats.members.find((member: { id: string }) => member.id === userId).online, true);
+    assert.equal(activeStats.adminCount, activeStats.members.filter((member: { role: string }) => member.role === "admin").length);
     await prisma.session.update({ where: { id: currentSession.id }, data: { expiresAt: new Date(Date.now() + 60_000) } });
     const refreshed = await auth.handler(new Request(`${origin}/api/auth/get-session`, { headers: { cookie, origin } }));
     assert.equal(refreshed.status, 200);
@@ -221,7 +304,10 @@ test("connexion obligatoire, inscription, droits et expiration glissante", async
     assert.equal(expired.status, 401);
   } finally {
     if (postId && userId) await prisma.post.deleteMany({ where: { id: postId, authorId: userId } });
-    if (foreignCommunityId) await prisma.community.deleteMany({ where: { id: foreignCommunityId } });
+    if (foreignCommunityId) {
+      await prisma.post.deleteMany({ where: { communityId: foreignCommunityId } });
+      await prisma.community.deleteMany({ where: { id: foreignCommunityId } });
+    }
     await prisma.user.deleteMany({ where: { id: { in: [userId, secondUserId, thirdUserId].filter((id): id is string => Boolean(id)) } } });
     await prisma.user.deleteMany({ where: { email: { in: [email, renamedEmail, secondEmail] } } });
   }

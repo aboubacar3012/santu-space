@@ -82,7 +82,7 @@ test("les commentaires d'auteurs indisponibles restent visibles et ne changent p
   assert.equal(resolveAuthor([user], user.id), user);
   const noop = async () => {};
   const html = renderToStaticMarkup(createElement(CommentThread, {
-    comments, members: [user], user, onReply: noop, onRetry: noop, onLike: noop, onEdit: noop, onDelete: noop,
+    comments, members: [user], user, draftPrefix: "test", onReply: noop, onRetry: noop, onLike: noop, onEdit: noop, onDelete: noop, onDiscard: noop,
   }));
   assert.match(html, /Commentaire conservé/);
   assert.match(html, /Réponse conservée/);

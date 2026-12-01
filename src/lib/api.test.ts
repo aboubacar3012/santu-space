@@ -39,6 +39,7 @@ test("publier et aimer utilisent les réponses des mutations sans lecture suppl�
     if (previous === undefined) delete process.env.NEXT_PUBLIC_COMMUNITY_ID;
     else process.env.NEXT_PUBLIC_COMMUNITY_ID = previous;
   });
+
   const methods: string[] = [];
   mock.method(globalThis, "fetch", async (_input: string | URL | Request, init?: RequestInit) => {
     methods.push(init?.method ?? "GET");
@@ -53,4 +54,35 @@ test("publier et aimer utilisent les réponses des mutations sans lecture suppl�
   assert.equal(post.liked, false);
   assert.deepEqual(await api.toggleLike(post.id), { likes: 1, liked: true });
   assert.deepEqual(methods, ["POST", "POST"]);
+});
+
+test("les lectures et mutations ciblent l'espace sélectionné dans l'onglet", async (t) => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+  let selected = "space-one";
+  Object.defineProperty(globalThis, "window", { value: {}, configurable: true });
+  Object.defineProperty(globalThis, "sessionStorage", { value: { getItem: () => selected }, configurable: true });
+  t.after(() => {
+    mock.restoreAll();
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+    if (previousStorage) Object.defineProperty(globalThis, "sessionStorage", previousStorage);
+    else Reflect.deleteProperty(globalThis, "sessionStorage");
+  });
+  const paths: string[] = [];
+  mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    paths.push(String(input));
+    return Response.json([]);
+  });
+  await api.getCurrentUser();
+  await api.getNotifications();
+  selected = "space-two";
+  await api.getReports();
+  await api.search("texte");
+  assert.deepEqual(paths, [
+    "/api/profile?communityId=space-one",
+    "/api/notifications?communityId=space-one",
+    "/api/admin/communities/space-two/reports",
+    "/api/communities/space-two/search?q=texte",
+  ]);
 });

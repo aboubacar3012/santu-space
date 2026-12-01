@@ -27,6 +27,8 @@ export default function SettingsPage() {
   const loading = reportsQuery.isPending;
   const [saving, setSaving] = useState(false);
   const [categoryName, setCategoryName] = useState("");
+  const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
+  const [destinationCategory, setDestinationCategory] = useState("");
   const [section, setSection] = useState("admin-overview");
   const { showToast } = useToast();
 
@@ -71,9 +73,13 @@ export default function SettingsPage() {
   async function removeCategory(id: string) {
     const next = categories.filter((category) => category.id !== id).map((category, order) => ({ ...category, order }));
     try {
-      applyCategories(await api.saveCategories(next));
+      applyCategories(await api.saveCategories(next, destinationCategory ? [{ fromId: id, toId: destinationCategory }] : [], [id]));
+      setDeletingCategory(null);
+      setDestinationCategory("");
+      void client.invalidateQueries({ queryKey: ["posts"] });
+      void client.invalidateQueries({ queryKey: ["post"] });
       showToast(fr.settings.categoryDeleted);
-    } catch { showToast(fr.state.error); }
+    } catch (error) { showToast(error instanceof Error ? error.message : fr.state.error); }
   }
 
   function moveCategory(index: number, direction: -1 | 1) {
@@ -130,7 +136,13 @@ export default function SettingsPage() {
           <Card id="admin-categories" className="settings-card linkup-card">
             <div className="settings-card-heading"><span><ListTree size={18} /></span><div><h2>{fr.settings.categories}</h2><p>{fr.settings.manageContent}</p></div></div>
             <div className="category-manager">
-              {categories.map((category, index) => <div key={category.id} className="category-manager-row"><i className={`category-dot category-${category.color}`} /><input value={category.name} onChange={(event) => renameCategory(category.id, event.target.value)} onBlur={() => void api.saveCategories(categories).then(applyCategories).catch(() => showToast(fr.state.error))} /><button type="button" disabled={index === 0} onClick={() => moveCategory(index, -1)} aria-label={fr.common.moveUp}><ArrowUp size={16} /></button><button type="button" disabled={index === categories.length - 1} onClick={() => moveCategory(index, 1)} aria-label={fr.common.moveDown}><ArrowDown size={16} /></button><button type="button" onClick={() => void removeCategory(category.id)} aria-label={fr.common.remove}><Trash2 size={16} /></button></div>)}
+              {categories.map((category, index) => <div key={category.id}><div className="category-manager-row"><i className={`category-dot category-${category.color}`} /><input value={category.name} onChange={(event) => renameCategory(category.id, event.target.value)} onBlur={() => void api.saveCategories(categories).then(applyCategories).catch(() => showToast(fr.state.error))} /><button type="button" disabled={index === 0} onClick={() => moveCategory(index, -1)} aria-label={fr.common.moveUp}><ArrowUp size={16} /></button><button type="button" disabled={index === categories.length - 1} onClick={() => moveCategory(index, 1)} aria-label={fr.common.moveDown}><ArrowDown size={16} /></button><button type="button" onClick={() => { setDeletingCategory(category.id); setDestinationCategory(""); }} aria-label={fr.common.remove}><Trash2 size={16} /></button></div>
+                {deletingCategory === category.id ? <div className="category-delete">
+                  <label>{fr.settings.moveCategoryPosts}<select value={destinationCategory} onChange={(event) => setDestinationCategory(event.target.value)}><option value="">{fr.settings.deleteEmptyCategory}</option>{categories.filter((item) => item.id !== category.id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                  <Button variant="secondary" onClick={() => setDeletingCategory(null)}>{fr.actions.cancel}</Button>
+                  <Button variant="danger" onClick={() => void removeCategory(category.id)}>{fr.actions.delete}</Button>
+                </div> : null}
+              </div>)}
             </div>
             <div className="add-category"><input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder={fr.settings.categoryName} /><Button variant="secondary" onClick={() => void addCategory()}><Plus size={16} />{fr.actions.add}</Button></div>
           </Card>
