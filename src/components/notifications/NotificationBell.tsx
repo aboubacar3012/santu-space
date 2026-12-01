@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Bell, Heart, MessageCircle, AtSign } from "lucide-react";
-import { useRef, type MouseEvent } from "react";
+import { type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queries } from "@/lib/queries";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { relativeTime } from "@/lib/utils";
 import { focusPost } from "@/lib/focus-post";
 import type { AppNotification } from "@/types";
 import { useToast } from "@/components/shared/Toast";
+import { useDismissibleMenu } from "@/components/shared/useDismissibleMenu";
 
 const icons = { reply: MessageCircle, mention: AtSign, like: Heart };
 
@@ -24,7 +25,7 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
     client.setQueryData(queries.notifications().queryKey, next);
     void client.invalidateQueries({ queryKey: queries.notifications().queryKey });
   };
-  const menuRef = useRef<HTMLDetailsElement>(null);
+  const { menuRef, onToggle, close } = useDismissibleMenu();
   const router = useRouter();
   const { showToast } = useToast();
   const unread = items.filter((item) => !item.read).length;
@@ -37,7 +38,7 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
   // Mène au post dans le fil (sans ouvrir de nouvelle page) et ouvre ses commentaires si besoin
   function open(event: MouseEvent, item: AppNotification) {
     event.preventDefault();
-    menuRef.current?.removeAttribute("open");
+    close();
     void api.markNotificationRead(item.id).then(setItems).catch(() => showToast(fr.state.error));
     if (item.postId) {
       focusPost.request(item.postId, item.type !== "like" || item.message === fr.notifications.likedComment);
@@ -46,7 +47,7 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
   }
 
   return (
-    <details ref={menuRef} className="menu notification-menu">
+    <details ref={menuRef} onToggle={onToggle} className="menu notification-menu">
       <summary
         className="icon-button"
         aria-label={`${fr.notifications.title}, ${unread} ${fr.notifications.unread}`}

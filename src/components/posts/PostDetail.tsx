@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { SkeletonPost } from "@/components/shared/Skeleton";
 import { useToast } from "@/components/shared/Toast";
 import { Loader } from "@/components/shared/Loader";
+import { useDismissibleMenu } from "@/components/shared/useDismissibleMenu";
 
 export function PostDetail({ postId }: { postId: string }) {
   const { currentUser, members } = useCommunity();
@@ -32,6 +33,7 @@ export function PostDetail({ postId }: { postId: string }) {
   const [postDraft, setPostDraft] = useState({ title: "", content: "" });
   const { showToast } = useToast();
   const router = useRouter();
+  const { menuRef, onToggle, close } = useDismissibleMenu();
 
   if (loading)
     return (
@@ -92,23 +94,23 @@ export function PostDetail({ postId }: { postId: string }) {
               {author.role ? `${fr.members[author.role]} · ` : null}{relativeTime(post.createdAt)}
             </span>
           </div>
-          <details className="menu post-detail-menu">
+          <details ref={menuRef} onToggle={onToggle} className="menu post-detail-menu">
             <summary className="icon-button" aria-label={fr.common.moreActions}>
               <MoreHorizontal size={20} />
             </summary>
             <div className="menu-popover post-menu-popover">
-              <button type="button" onClick={() => setReportOpen(true)}>
+              <button type="button" onClick={() => { close(); setReportOpen(true); }}>
                 <Flag size={15} />
                 {fr.actions.report}
               </button>
               {currentUser.id === post.authorId ? (
-                <button type="button" onClick={startEditingPost}>
+                <button type="button" onClick={() => { close(); startEditingPost(); }}>
                   <Pencil size={15} />
                   {fr.actions.edit}
                 </button>
               ) : null}
               {currentUser.role === "admin" || currentUser.role === "moderator" ? (
-                <button type="button" onClick={() => void togglePin()}>
+                <button type="button" onClick={() => { close(); void togglePin(); }}>
                   <Pin size={15} />
                   {fr.actions.pin}
                 </button>
@@ -116,7 +118,7 @@ export function PostDetail({ postId }: { postId: string }) {
               {currentUser.id === post.authorId ||
               currentUser.role === "admin" ||
               currentUser.role === "moderator" ? (
-                <button type="button" onClick={() => void remove()}>
+                <button type="button" onClick={() => { close(); void remove(); }}>
                   <Trash2 size={15} />
                   {fr.actions.delete}
                 </button>

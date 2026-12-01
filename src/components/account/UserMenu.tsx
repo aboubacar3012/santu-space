@@ -10,6 +10,7 @@ import { useToast } from "@/components/shared/Toast";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/components/providers/Theme";
+import { useDismissibleMenu } from "@/components/shared/useDismissibleMenu";
 
 export function UserMenu() {
   const { currentUser } = useCommunity();
@@ -17,8 +18,9 @@ export function UserMenu() {
   const router = useRouter();
   const client = useQueryClient();
   const theme = useTheme();
+  const { menuRef, onToggle, close } = useDismissibleMenu();
   return (
-    <details className="menu user-menu">
+    <details ref={menuRef} onToggle={onToggle} className="menu user-menu">
       <summary className="avatar-button" aria-label={fr.actions.openMenu}>
         <Avatar member={currentUser} />
       </summary>
@@ -30,11 +32,11 @@ export function UserMenu() {
             <small>{fr.userMenu.signedInAs}</small>
           </span>
         </div>
-        <Link href="/profile">
+        <Link href="/profile" onClick={close}>
           <UserRound size={17} />
           {fr.userMenu.profile}
         </Link>
-        <Link href="/settings">
+        <Link href="/settings" onClick={close}>
           <Settings size={17} />
           {fr.userMenu.settings}
         </Link>

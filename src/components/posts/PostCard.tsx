@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/card";
 import { ReactionButton } from "@/components/posts/ReactionButton";
 import { ReportDialog } from "@/components/posts/ReportDialog";
 import { CommentsSection } from "@/components/comments/CommentsSection";
+import { useDismissibleMenu } from "@/components/shared/useDismissibleMenu";
 import { fr } from "@/i18n/fr";
 import { relativeTime } from "@/lib/utils";
 import type { Author, Category, Member, Post } from "@/types";
@@ -50,6 +51,7 @@ export function PostCard({
   const [reportOpen, setReportOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [seenToken, setSeenToken] = useState(0);
+  const { menuRef, onToggle, close } = useDismissibleMenu();
   if (openToken && openToken !== seenToken) {
     setSeenToken(openToken);
     setCommentsOpen(true);
@@ -74,12 +76,12 @@ export function PostCard({
             </span>
           </div>
           <span className={`post-category category-${category.color}`}>{category.name}</span>
-          <details className="menu post-menu">
+          <details ref={menuRef} onToggle={onToggle} className="menu post-menu">
             <summary className="icon-button" aria-label={fr.common.moreActions}>
               <MoreHorizontal size={19} />
             </summary>
             <div className="menu-popover post-menu-popover">
-              <button type="button" onClick={() => setReportOpen(true)}>
+              <button type="button" onClick={() => { close(); setReportOpen(true); }}>
                 <Flag size={15} />
                 {fr.actions.report}
               </button>
