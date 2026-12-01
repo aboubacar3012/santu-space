@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Send, X } from "lucide-react";
+import { ImagePlus, Send, Trash2, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -34,8 +34,11 @@ export function PostComposer({
     categoryId: categories[0]?.id ?? "",
   };
   function setDraft(next: Draft) {
-    try { editor.update(() => [next]); }
-    catch { showToast(fr.feed.draftStorageError); }
+    try {
+      editor.update(() => [next]);
+    } catch {
+      showToast(fr.feed.draftStorageError);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,8 +49,11 @@ export function PostComposer({
       await onPublish(draft);
       editor.update(() => []);
       setOpen(false);
-    } catch { showToast(fr.feed.draftStorageError); }
-    finally { setSending(false); }
+    } catch {
+      showToast(fr.feed.draftStorageError);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -61,7 +67,9 @@ export function PostComposer({
         >
           <Avatar member={user} />
           <span>{fr.feed.composer}</span>
-          <Upcoming><ImagePlus size={19} aria-hidden="true" /></Upcoming>
+          <Upcoming>
+            <ImagePlus size={19} aria-hidden="true" />
+          </Upcoming>
         </button>
       ) : (
         <form onSubmit={submit} className="composer-form">
@@ -110,17 +118,44 @@ export function PostComposer({
                 </option>
               ))}
             </select>
-            <Upcoming><Button variant="secondary" disabled aria-label={`${fr.actions.attach} — ${fr.community.soon}`}>
-              <ImagePlus size={16} />
-              {fr.actions.attach} · {fr.community.soon}
-            </Button></Upcoming>
-            <Button variant="ghost" disabled={sending} onClick={() => {
-              try { editor.update(() => []); setOpen(false); }
-              catch { showToast(fr.feed.draftStorageError); }
-            }}>{fr.feed.discardDraft}</Button>
-            <Button type="submit" disabled={sending || editor.error}>
-              <Send size={16} />
-              {fr.actions.publish}
+            <Upcoming>
+              <Button
+                variant="secondary"
+                disabled
+                aria-label={`${fr.actions.attach} — ${fr.community.soon}`}
+                title={`${fr.actions.attach} — ${fr.community.soon}`}
+              >
+                <ImagePlus size={18} aria-hidden="true" />
+                <span className="composer-action-label">
+                  {fr.actions.attach} · {fr.community.soon}
+                </span>
+              </Button>
+            </Upcoming>
+            <Button
+              variant="ghost"
+              disabled={sending}
+              aria-label={fr.feed.discardDraft}
+              title={fr.feed.discardDraft}
+              onClick={() => {
+                try {
+                  editor.update(() => []);
+                  setOpen(false);
+                } catch {
+                  showToast(fr.feed.draftStorageError);
+                }
+              }}
+            >
+              <Trash2 className="composer-discard-icon" size={18} aria-hidden="true" />
+              <span className="composer-action-label">{fr.feed.discardDraft}</span>
+            </Button>
+            <Button
+              type="submit"
+              disabled={sending || editor.error}
+              aria-label={fr.actions.publish}
+              title={fr.actions.publish}
+            >
+              <Send size={18} aria-hidden="true" />
+              <span className="composer-action-label">{fr.actions.publish}</span>
             </Button>
           </div>
         </form>

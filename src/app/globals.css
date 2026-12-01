@@ -843,6 +843,9 @@ summary::-webkit-details-marker {
   flex: 1;
   font-size: 13px;
 }
+.composer-discard-icon {
+  display: none;
+}
 .filter-bar {
   display: flex;
   align-items: center;
@@ -3066,8 +3069,22 @@ summary::-webkit-details-marker {
   .composer-form {
     padding: 14px;
   }
+  .composer-footer {
+    flex-wrap: nowrap;
+  }
+  .composer-footer select {
+    min-width: 0;
+  }
   .composer-footer .button {
-    flex: 1;
+    width: 44px;
+    flex: 0 0 44px;
+    padding: 0;
+  }
+  .composer-action-label {
+    display: none;
+  }
+  .composer-discard-icon {
+    display: block;
   }
   .community-sidebar-card {
     display: none;
