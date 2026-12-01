@@ -90,6 +90,17 @@ d'éviter les doublons, même après suppression d'un contenu. La présence indi
 une activité au cours des cinq dernières minutes, et non une connexion garantie.
 Le sélecteur propose uniquement les communautés dont le compte est membre.
 
+## Application installable
+
+Santu Space peut être ajouté à l'écran d'accueil depuis le menu du navigateur.
+Sur iOS, utiliser « Partager » puis « Sur l'écran d'accueil ». L'installation
+nécessite HTTPS (ou localhost). Après une première visite en ligne, une page
+hors ligne s'affiche si une navigation échoue. Les publications, sessions et
+réponses API ne sont pas mises en cache par le service worker ; leur accès et
+l'authentification nécessitent une connexion. Les brouillons restent locaux.
+Les notifications push ne sont pas activées. Le service worker est enregistré
+uniquement en production.
+
 ## Vérification
 
 ```bash

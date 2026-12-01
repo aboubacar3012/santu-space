@@ -1,4 +1,7 @@
 export const fr = {
+  pwa: {
+    registrationFailed: "Impossible d'activer l'accès hors ligne.",
+  },
   brand: "Santu Space",
   auth: {
     welcome: "Bienvenue sur Santu Space",
