@@ -77,6 +77,11 @@ export async function PATCH(request: Request) {
   try {
     const userId = await getSessionUserId(request);
     const input = await parseJson(request, profileSchema);
+    const existing = await prisma.user.findFirst({
+      where: { id: { not: userId }, email: { equals: input.email, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (existing) return NextResponse.json({ error: "Cette opération entre en conflit avec des données existantes." }, { status: 409 });
     const user = await prisma.user.update({ where: { id: userId }, data: { ...input, name: `${input.firstName} ${input.lastName}` }, select: { ...profileSelect(), isActive: true } });
     return NextResponse.json(profileDto(user));
   } catch (error) {

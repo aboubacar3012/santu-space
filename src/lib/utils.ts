@@ -1,9 +1,20 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { fr } from "@/i18n/fr";
+import type { Author, Member } from "@/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+export function resolveAuthor(members: Member[], id: string): Author {
+  return members.find((member) => member.id === id) ?? {
+    id,
+    name: fr.post.anonymous,
+    initials: "?",
+    color: "neutral",
+    online: false,
+  };
 }
 
 export function relativeTime(value: string) {

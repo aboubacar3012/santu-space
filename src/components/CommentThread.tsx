@@ -6,8 +6,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CommentForm } from "@/components/CommentForm";
 import { fr } from "@/i18n/fr";
-import { relativeTime } from "@/lib/utils";
-import type { Comment, Member } from "@/types";
+import { relativeTime, resolveAuthor } from "@/lib/utils";
+import type { Author, Comment, Member } from "@/types";
 
 type CommentActions = {
   onReply: (content: string, parentId: string) => Promise<void>;
@@ -32,8 +32,7 @@ export function CommentThread({
       {comments
         .filter((comment) => !comment.parentId)
         .map((comment) => {
-          const author = members.find((member) => member.id === comment.authorId);
-          if (!author) return null;
+          const author = resolveAuthor(members, comment.authorId);
           return (
             <CommentBranch
               key={comment.id}
@@ -59,7 +58,7 @@ function CommentBranch({
   ...actions
 }: {
   comment: Comment;
-  author: Member;
+  author: Author;
   replies: Comment[];
   members: Member[];
   user: Member;
@@ -89,8 +88,8 @@ function CommentBranch({
           {replies.length ? (
             <div className="comment-replies">
               {replies.map((reply) => {
-                const replyAuthor = members.find((member) => member.id === reply.authorId);
-                return replyAuthor ? (
+                const replyAuthor = resolveAuthor(members, reply.authorId);
+                return (
                   <div className="nested-comment" key={reply.id}>
                     <Avatar member={replyAuthor} size="sm" />
                     <div>
@@ -103,7 +102,7 @@ function CommentBranch({
                       />
                     </div>
                   </div>
-                ) : null;
+                );
               })}
             </div>
           ) : null}
@@ -126,7 +125,7 @@ function CommentEntry({
   onReplyClick,
 }: {
   comment: Comment;
-  author: Member;
+  author: Author;
   user: Member;
   compact?: boolean;
   onReply?: CommentActions["onReply"];

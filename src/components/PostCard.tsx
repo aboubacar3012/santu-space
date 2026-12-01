@@ -18,7 +18,7 @@ import { ReportDialog } from "@/components/ReportDialog";
 import { CommentsSection } from "@/components/CommentsSection";
 import { fr } from "@/i18n/fr";
 import { relativeTime } from "@/lib/utils";
-import type { Category, Member, Post } from "@/types";
+import type { Author, Category, Member, Post } from "@/types";
 
 export function PostCard({
   post,
@@ -34,9 +34,9 @@ export function PostCard({
   onCommentCountChange,
 }: {
   post: Post;
-  author: Member;
+  author: Author;
   category: Category;
-  lastCommenter?: Member;
+  lastCommenter?: Author;
   members: Member[];
   user: Member;
   openToken?: number;
@@ -67,7 +67,8 @@ export function PostCard({
           <div className="post-author">
             <strong>{author.name}</strong>
             <span>
-              {fr.members[author.role]} <i>·</i> {relativeTime(post.createdAt)}
+              {author.role ? <>{fr.members[author.role]} <i>·</i> </> : null}
+              {relativeTime(post.createdAt)}
             </span>
           </div>
           <span className={`post-category category-${category.color}`}>{category.name}</span>

@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Prisma } from "@prisma/client";
 import { apiError, parseJson } from "./api-response";
-import { postSchema, commentSchema } from "./schemas";
+import { postSchema, commentSchema, profileSchema } from "./schemas";
 import { memberDto } from "./serializers";
 import { assertCategoryOwnership, assertUniqueCategoryIds } from "./category-access";
+import { authIpAddressHeaders } from "../auth";
+import { spawnSync } from "node:child_process";
 
 test("refuse un corps JSON mal formé avec une erreur client", async () => {
   const request = new Request("http://localhost", { method: "POST", body: "{" });
@@ -15,6 +17,14 @@ test("valide les publications et commentaires avant écriture", () => {
   assert.equal(postSchema.safeParse({ title: "  ", content: "texte", categoryId: "1" }).success, false);
   assert.equal(commentSchema.safeParse({ content: "  " }).success, false);
   assert.equal(commentSchema.safeParse({ content: " réponse ", parentId: "1" }).success, true);
+});
+
+test("normalise l'adresse du profil avant enregistrement", () => {
+  const profile = profileSchema.parse({
+    firstName: "Awa", lastName: "Diallo", email: "  Awa.Diallo@EXAMPLE.test  ",
+    showEmail: false, showPhone: false,
+  });
+  assert.equal(profile.email, "awa.diallo@example.test");
 });
 
 test("traduit les conflits et éléments absents de Prisma sans révéler les détails", async () => {
@@ -45,4 +55,44 @@ test("refuse les catégories étrangères ou répétées", () => {
     assertUniqueCategoryIds(["locale"]);
     assertCategoryOwnership(["locale"], ["locale"]);
   });
+});
+
+test("les en-têtes IP ne sont fiables que dans les déploiements Vercel", () => {
+  assert.deepEqual(authIpAddressHeaders("production"), ["x-vercel-forwarded-for"]);
+  assert.deepEqual(authIpAddressHeaders("preview"), ["x-vercel-forwarded-for"]);
+  assert.deepEqual(authIpAddressHeaders("development"), []);
+});
+
+test("la configuration Vercel refuse une production incohérente", () => {
+  const env = {
+    ...process.env,
+    VERCEL_ENV: "production",
+    DATABASE_URL: "postgresql://test:test@localhost/test",
+    SANTU_COMMUNITY_ID: "community",
+    NEXT_PUBLIC_COMMUNITY_ID: "community",
+    BETTER_AUTH_URL: "https://example.test",
+    BETTER_AUTH_SECRET: "a".repeat(32),
+  };
+  const check = (variables: NodeJS.ProcessEnv) => spawnSync(
+    process.execPath, ["--import", "tsx", "--eval", "import('./next.config.ts')"],
+    { env: variables, encoding: "utf8" },
+  );
+  assert.equal(check(env).status, 0);
+  assert.notEqual(check({ ...env, NEXT_PUBLIC_COMMUNITY_ID: "other" }).status, 0);
+  assert.notEqual(check({ ...env, BETTER_AUTH_URL: "http://example.test" }).status, 0);
+  assert.notEqual(check({ ...env, BETTER_AUTH_SECRET: "court" }).status, 0);
+});
+
+test("le seed de démonstration exige une autorisation explicite en production", () => {
+  const result = spawnSync(process.execPath, ["--import", "tsx", "prisma/seed.ts"], {
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://test:test@localhost/test",
+      SANTU_ALLOW_DEMO_SEED: "",
+    },
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Seed de démonstration refusé/);
 });

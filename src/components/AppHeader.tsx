@@ -13,7 +13,7 @@ import { UserMenu } from "@/components/UserMenu";
 import { TabsNav } from "@/components/TabsNav";
 
 export function AppHeader() {
-  const notifications = useQuery(queries.notifications());
+  const notifications = useQuery({ ...queries.notifications(), refetchInterval: 30_000, refetchOnWindowFocus: true });
 
   return (
     <header className="app-header">

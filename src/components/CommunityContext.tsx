@@ -26,31 +26,46 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
   const community = communityQuery.data;
   const currentUser = profileQuery.data;
   if ((!community && communityQuery.isError) || (!currentUser && profileQuery.isError)) {
-    return <div role="alert">{fr.state.error} <Button onClick={() => {
-      void communityQuery.refetch();
-      void profileQuery.refetch();
-    }}>{fr.actions.retry}</Button></div>;
+    return (
+      <div role="alert">
+        {fr.state.error}
+        <Button onClick={() => {
+          void communityQuery.refetch();
+          void profileQuery.refetch();
+        }}>
+          {fr.actions.retry}
+        </Button>
+      </div>
+    );
   }
   if (!community || !currentUser) return <Loader />;
-  return <Context.Provider value={{
-    community, currentUser, members: community.members, categories: community.categories,
-    updateCurrentUser: (member) => {
-      void client.cancelQueries({ queryKey: queries.profile().queryKey });
-      void client.cancelQueries({ queryKey: queries.community().queryKey });
-      client.setQueryData(queries.profile().queryKey, member);
-      client.setQueryData(queries.community().queryKey, (current) => current && ({
-      ...current, members: current.members.map((item) => item.id === member.id ? {
-        ...member,
-        email: member.showEmail ? member.email : undefined,
-        phone: member.showPhone ? member.phone : undefined,
-      } : item),
-      }));
-    },
-    updateCommunity: (changes) => {
-      void client.cancelQueries({ queryKey: queries.community().queryKey });
-      client.setQueryData(queries.community().queryKey, (current) => current && ({ ...current, ...changes }));
-    },
-  }}>{children}</Context.Provider>;
+  return (
+    <Context.Provider value={{
+      community,
+      currentUser,
+      members: community.members,
+      categories: community.categories,
+      updateCurrentUser: (member) => {
+        void client.cancelQueries({ queryKey: queries.profile().queryKey });
+        void client.cancelQueries({ queryKey: queries.community().queryKey });
+        client.setQueryData(queries.profile().queryKey, member);
+        client.setQueryData(queries.community().queryKey, (current) => current && ({
+          ...current,
+          members: current.members.map((item) => item.id === member.id ? {
+            ...member,
+            email: member.showEmail ? member.email : undefined,
+            phone: member.showPhone ? member.phone : undefined,
+          } : item),
+        }));
+      },
+      updateCommunity: (changes) => {
+        void client.cancelQueries({ queryKey: queries.community().queryKey });
+        client.setQueryData(queries.community().queryKey, (current) => current && ({ ...current, ...changes }));
+      },
+    }}>
+      {children}
+    </Context.Provider>
+  );
 }
 
 export function useCommunity() {

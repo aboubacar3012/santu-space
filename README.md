@@ -1,73 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Santu Space
 
-## Database
+Application Next.js avec PostgreSQL, Prisma et Better Auth. Les lectures
+frontend utilisent TanStack Query ; les composants peuvent utiliser `Loader`
+pour annoncer un chargement, éventuellement avec un skeleton.
 
-Configure `.env` and `.env.local` using `.env.example`, then run
-`npx prisma migrate deploy` and `npm run db:seed` against a test database.
-The seed inserts the local demonstration data once and refuses to overwrite an
-existing community. Posts whose category was removed are assigned to Général.
-Like counts are limited by the number of available demonstration users.
+## Configuration locale
 
-## Authentication
+Créer un seul fichier `.env` à la racine, non suivi par Git :
 
-Set `SANTU_COMMUNITY_ID`, `NEXT_PUBLIC_COMMUNITY_ID`, `BETTER_AUTH_URL` and a
-unique random `BETTER_AUTH_SECRET` in the local environment. The URL must be the
-public origin of the application. New accounts join the configured community.
-Sessions expire after 24 hours of inactivity; interaction renews the session.
-Email addresses are not verified and password recovery is not available.
-The demonstration users created by the seed have no passwords and cannot log in.
-
-To create the first administrator, set `SANTU_BOOTSTRAP_PASSWORD` temporarily in
-`.env.local`, run `npm run admin:create -- ADMIN_EMAIL`, then remove that
-variable from the file. The command refuses to modify an existing account.
-Do not use a password that has been shared in a chat. Configure the auth URL and
-secret separately in every deployment, and keep the secret private.
-The auth rate limiter uses a shared database-backed bucket unless a trusted
-deployment proxy is configured; do not trust client-supplied IP headers.
-
-The integration tests create and delete a temporary account and post in the
-configured database. With the environment variables loaded, run
-`npm run test:integration` only against a dedicated test database containing
-the seeded community.
-
-## Client data
-
-Frontend reads use TanStack Query. Query keys and query functions are defined in
-`src/lib/queries.ts`; shared community and profile data are reused across pages.
-Mutations update the affected cache, and the cache is cleared on sign-out.
-Use `Loader` for accessible loading states, optionally wrapping a skeleton.
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```dotenv
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require"
+SANTU_COMMUNITY_ID="identifiant-de-la-communaute"
+NEXT_PUBLIC_COMMUNITY_ID="identifiant-de-la-communaute"
+BETTER_AUTH_URL="http://localhost:3000"
+BETTER_AUTH_SECRET="secret-aleatoire-unique-de-32-caracteres-minimum"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Les deux identifiants de communauté doivent être identiques. Générer un secret
+aléatoire, par exemple avec `openssl rand -base64 32`, et ne jamais le partager.
+Une modification du secret invalide les sessions existantes. Ne pas utiliser
+de vraies données de production pour le développement ou les tests.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm ci
+npx prisma migrate deploy
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`npm run db:seed` importe les données de démonstration dans une communauté
+absente et refuse de remplacer une communauté existante. Les comptes de
+démonstration n'ont pas de mot de passe et ne peuvent pas se connecter. Le seed
+de production est autorisé seulement avec `SANTU_ALLOW_DEMO_SEED=1` ; ne pas
+laisser cette variable activée dans Vercel.
 
-## Learn More
+Pour créer le premier administrateur, définir temporairement
+`SANTU_BOOTSTRAP_PASSWORD` dans `.env`, lancer
+`npm run admin:create -- ADMIN_EMAIL`, puis supprimer cette variable.
+La commande refuse de modifier un compte existant.
 
-To learn more about Next.js, take a look at the following resources:
+## Déploiement Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Utiliser une base PostgreSQL de production dédiée, avec TLS, sauvegardes et
+   une stratégie de restauration vérifiée. Prévoir une connexion adaptée aux
+   fonctions serverless ; les migrations peuvent nécessiter une connexion directe.
+2. Configurer les cinq variables ci-dessus dans les paramètres Vercel pour
+   chaque environnement. `BETTER_AUTH_URL` doit être l'origine HTTPS exacte,
+   sans chemin ni barre finale, et le secret doit être différent de celui des
+   autres environnements. `NEXT_PUBLIC_COMMUNITY_ID` est intégré au bundle au
+   moment du build : redéployer après toute modification.
+3. Appliquer `npx prisma migrate deploy` avec les variables de la base ciblée
+   avant le déploiement. Ne pas utiliser `prisma db push` en production.
+   Si les données de démonstration sont souhaitées, lancer explicitement
+   `SANTU_ALLOW_DEMO_SEED=1 npm run db:seed` avec les variables de production
+   chargées, puis créer l'administrateur. Ces commandes écrivent dans la base :
+   vérifier leur cible avant exécution.
+4. Déployer, puis vérifier connexion, déconnexion, droits, publication,
+   commentaires et expiration des sessions. Les URLs de prévisualisation doivent
+   avoir leur propre `BETTER_AUTH_URL` et leur propre base ; une origine unique
+   ne couvre pas automatiquement les URLs de preview variables.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+En production et preview Vercel, le limiteur d'authentification utilise
+`x-vercel-forwarded-for` fourni par Vercel. Ne pas réutiliser cette confiance
+sur un serveur directement accessible ou un autre hébergeur. En local, le
+limiteur utilise un compteur partagé par route. Surveiller les limites,
+configurer les protections Vercel et vérifier le comportement sous charge.
 
-## Deploy on Vercel
+L'inscription est publique, sans vérification d'e-mail ni récupération de mot
+de passe. La création du compte et son rattachement à la communauté sont
+effectués dans la même transaction.
+Les adresses des profils sont enregistrées en minuscules. Les comptes existants
+dont l'adresse contient des majuscules doivent être corrigés par un
+administrateur après vérification des éventuels doublons, avant reconnexion.
+Ces limitations doivent être acceptées ou corrigées avant ouverture au public.
+Prisma 6 conserve des alertes de dépendances dans son outil de configuration ;
+prévoir sa migration majeure et une revue de sécurité avant mise en production.
+Les secrets ou chaînes de connexion déjà exposés doivent être remplacés.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Vérification
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm test
+npm run build
+node --env-file=.env --import tsx --test tests/integration/database.test.ts
+```
+
+Les tests d'intégration écrivent puis suppriment des données temporaires : ne les
+exécuter que sur une base de test dédiée contenant la communauté initialisée.

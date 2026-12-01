@@ -9,7 +9,7 @@ import { queries, updatePostCaches } from "@/lib/queries";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
 import { useCommunity } from "@/components/CommunityContext";
-import { relativeTime } from "@/lib/utils";
+import { relativeTime, resolveAuthor } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { ReactionButton } from "@/components/ReactionButton";
@@ -42,8 +42,7 @@ export function PostDetail({ postId }: { postId: string }) {
   if (error) return <EmptyState title={fr.state.error} action={<Link href="/">{fr.actions.back}</Link>} />;
   if (!post)
     return <EmptyState title={fr.state.empty} action={<Link href="/">{fr.actions.back}</Link>} />;
-  const author = members.find((member) => member.id === post.authorId);
-  if (!author) return <EmptyState title={fr.state.error} />;
+  const author = resolveAuthor(members, post.authorId);
 
   function startEditingPost() {
     setPostDraft({ title: post!.title, content: post!.content });
@@ -90,7 +89,7 @@ export function PostDetail({ postId }: { postId: string }) {
           <div>
             <strong>{author.name}</strong>
             <span>
-              {fr.members[author.role]} · {relativeTime(post.createdAt)}
+              {author.role ? `${fr.members[author.role]} · ` : null}{relativeTime(post.createdAt)}
             </span>
           </div>
           <details className="menu post-detail-menu">
@@ -102,7 +101,7 @@ export function PostDetail({ postId }: { postId: string }) {
                 <Flag size={15} />
                 {fr.actions.report}
               </button>
-              {currentUser.id === author.id ? (
+              {currentUser.id === post.authorId ? (
                 <button type="button" onClick={startEditingPost}>
                   <Pencil size={15} />
                   {fr.actions.edit}
@@ -114,7 +113,7 @@ export function PostDetail({ postId }: { postId: string }) {
                   {fr.actions.pin}
                 </button>
               ) : null}
-              {currentUser.id === author.id ||
+              {currentUser.id === post.authorId ||
               currentUser.role === "admin" ||
               currentUser.role === "moderator" ? (
                 <button type="button" onClick={() => void remove()}>

@@ -3,7 +3,7 @@ import { z } from "zod";
 export const profileSchema = z.object({
   firstName: z.string().trim().min(1).max(60),
   lastName: z.string().trim().min(1).max(60),
-  email: z.string().trim().email().max(180),
+  email: z.string().trim().email().max(180).transform((email) => email.toLowerCase()),
   phone: z.string().trim().max(32).optional().or(z.literal("")),
   showEmail: z.boolean(),
   showPhone: z.boolean(),

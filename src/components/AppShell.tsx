@@ -24,18 +24,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <QueryProvider><ToastProvider>
-      <SessionActivity />
-      {!online ? (
-        <div className="offline-banner" role="status">
-          <WifiOff size={16} />
-          {fr.community.offline}
-        </div>
-      ) : null}
-      <CommunityProvider>
-      <AppHeader />
-      <main className="page-shell">{children}</main>
-      </CommunityProvider>
-    </ToastProvider></QueryProvider>
+    <QueryProvider>
+      <ToastProvider>
+        <SessionActivity />
+        {!online ? (
+          <div className="offline-banner" role="status">
+            <WifiOff size={16} />
+            {fr.community.offline}
+          </div>
+        ) : null}
+        <CommunityProvider>
+          <AppHeader />
+          <main className="page-shell">{children}</main>
+        </CommunityProvider>
+      </ToastProvider>
+    </QueryProvider>
   );
 }

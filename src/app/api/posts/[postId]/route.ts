@@ -49,6 +49,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ po
     if (input.pinned !== undefined && membership.role !== MembershipRole.ADMIN && membership.role !== MembershipRole.MODERATOR) {
       return NextResponse.json({ error: "Épinglage réservé à l’équipe de modération." }, { status: 403 });
     }
+    if (input.categoryId) {
+      const category = await prisma.category.findFirst({
+        where: { id: input.categoryId, communityId: post.communityId },
+        select: { id: true },
+      });
+      if (!category) return NextResponse.json({ error: "Catégorie introuvable." }, { status: 422 });
+    }
     const updated = await prisma.post.update({ where: { id: post.id }, data: input });
     return NextResponse.json(updated);
   } catch (error) {

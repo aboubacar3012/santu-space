@@ -7,6 +7,10 @@ import { notifications } from "../src/mocks/notifications";
 const prisma = new PrismaClient();
 
 async function main() {
+  if ((process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") &&
+      process.env.SANTU_ALLOW_DEMO_SEED !== "1") {
+    throw new Error("Seed de démonstration refusé : définir SANTU_ALLOW_DEMO_SEED=1 pour l'autoriser explicitement.");
+  }
   const categoryIds = new Set(categories.map((category) => category.id));
   if (!categoryIds.has("general")) throw new Error("La catégorie Général est nécessaire pour importer les publications.");
   const commentById = new Map(comments.map((comment) => [comment.id, comment]));

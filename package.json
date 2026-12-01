@@ -10,7 +10,7 @@
     "lint": "eslint src",
     "test": "node --import tsx --test src/lib/*.test.ts src/lib/server/*.test.ts",
     "test:integration": "node --import tsx --test tests/integration/*.test.ts",
-    "admin:create": "node --env-file=.env --env-file=.env.local --import tsx scripts/create-admin.ts",
+    "admin:create": "node --env-file=.env --import tsx scripts/create-admin.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "db:push": "prisma db push",
@@ -30,6 +30,14 @@
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn": "^7.1.2"
+    }
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

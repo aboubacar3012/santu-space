@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/Toast";
 import { focusPost, useFocusRequest } from "@/lib/focus-post";
 import { Loader } from "@/components/Loader";
+import { resolveAuthor } from "@/lib/utils";
 
 const pageSize = 6;
 const FOCUS_TTL = 15_000;
@@ -214,15 +215,13 @@ export default function CommunityPage() {
             ))}</Loader>
           ) : filtered.length ? (
             filtered.slice(0, visible).map((post) => {
-              const author =
-                members.find((member) => member.id === post.authorId) ??
-                currentUser;
+              const author = resolveAuthor(members, post.authorId);
               const category =
                 categories.find((item) => item.id === post.categoryId) ??
                 categories[0];
-              const lastCommenter = members.find(
-                (member) => member.id === post.lastCommenterId,
-              );
+              const lastCommenter = post.lastCommenterId
+                ? resolveAuthor(members, post.lastCommenterId)
+                : undefined;
               return (
                 <PostCard
                   key={post.id}

@@ -40,7 +40,7 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
     menuRef.current?.removeAttribute("open");
     void api.markNotificationRead(item.id).then(setItems).catch(() => showToast(fr.state.error));
     if (item.postId) {
-      focusPost.request(item.postId, item.type !== "like");
+      focusPost.request(item.postId, item.type !== "like" || item.message === fr.notifications.likedComment);
       if (window.location.pathname !== "/") router.push("/");
     }
   }

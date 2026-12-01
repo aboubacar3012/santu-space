@@ -64,6 +64,10 @@ export const fr = {
     allRead: "Tout est à jour",
     empty: "Aucune notification pour le moment.",
     unread: "non lues",
+    commentedPost: "a commenté votre publication.",
+    repliedComment: "a répondu à votre commentaire.",
+    likedPost: "a aimé votre publication.",
+    likedComment: "a aimé votre commentaire.",
   },
   userMenu: {
     profile: "Mon profil",

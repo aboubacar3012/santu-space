@@ -4,8 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient } from "@tanstack/react-query";
 import { Loader } from "../components/Loader";
+import { CommentThread } from "../components/CommentThread";
+import { fr } from "../i18n/fr";
 import { queries, updatePostCaches } from "./queries";
-import type { Post } from "../types";
+import { resolveAuthor } from "./utils";
+import type { Comment, Member, Post } from "../types";
 
 test("les lectures simultanées partagent le cache et son invalidation recharge les données", async (t) => {
   const previous = process.env.NEXT_PUBLIC_COMMUNITY_ID;
@@ -59,4 +62,31 @@ test("le loader annonce le chargement avec ou sans skeleton", () => {
     assert.match(html, /aria-busy="true"/);
     assert.match(html, /Chargement/);
   }
+  assert.match(plain, /class="loader-ring" aria-hidden="true"/);
+  assert.doesNotMatch(skeleton, /class="loader-ring"/);
+  assert.match(skeleton, /class="sr-only">Chargement/);
+});
+
+test("les commentaires d'auteurs indisponibles restent visibles et ne changent pas d'auteur", async () => {
+  const user: Member = {
+    id: "connected", name: "Membre connecté", firstName: "Membre", lastName: "Connecté",
+    showEmail: false, showPhone: false, role: "member", joinedAt: "2026-01-01",
+    initials: "MC", color: "lagon", online: true, posts: 0, bio: "",
+  };
+  const comments: Comment[] = [
+    { id: "parent", postId: "p", authorId: "missing-parent", content: "Commentaire conservé", createdAt: "2026-01-01", parentId: null, likes: 0 },
+    { id: "reply", postId: "p", authorId: "missing-reply", content: "Réponse conservée", createdAt: "2026-01-01", parentId: "parent", likes: 0 },
+  ];
+  assert.equal(resolveAuthor([user], "missing-parent").id, "missing-parent");
+  assert.equal(resolveAuthor([user], "missing-parent").role, undefined);
+  assert.equal(resolveAuthor([user], user.id), user);
+  const noop = async () => {};
+  const html = renderToStaticMarkup(createElement(CommentThread, {
+    comments, members: [user], user, onReply: noop, onRetry: noop, onLike: noop, onEdit: noop, onDelete: noop,
+  }));
+  assert.match(html, /Commentaire conservé/);
+  assert.match(html, /Réponse conservée/);
+  assert.equal(html.split(fr.post.anonymous).length - 1 >= 2, true);
+  assert.doesNotMatch(html, /Membre connecté/);
+  assert.doesNotMatch(html, /Modifier|Supprimer/);
 });

@@ -18,6 +18,10 @@ export type Member = {
   bio: string;
 };
 
+export type Author = Pick<Member, "id" | "name" | "initials" | "color" | "online"> & {
+  role?: MemberRole;
+};
+
 export type Category = {
   id: string;
   name: string;
