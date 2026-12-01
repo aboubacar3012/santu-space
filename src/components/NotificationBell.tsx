@@ -2,36 +2,47 @@
 
 import Link from "next/link";
 import { Bell, Heart, MessageCircle, AtSign } from "lucide-react";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { queries } from "@/lib/queries";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
-import { members } from "@/mocks/members";
+import { useCommunity } from "@/components/CommunityContext";
 import { relativeTime } from "@/lib/utils";
 import { focusPost } from "@/lib/focus-post";
 import type { AppNotification } from "@/types";
+import { useToast } from "@/components/Toast";
 
 const icons = { reply: MessageCircle, mention: AtSign, like: Heart };
 
-export function NotificationBell({ initial }: { initial: AppNotification[] }) {
-  const [items, setItems] = useState(initial);
+export function NotificationBell({ items }: { items: AppNotification[] }) {
+  const { members } = useCommunity();
+  const client = useQueryClient();
+  const setItems = (next: AppNotification[]) => {
+    void client.cancelQueries({ queryKey: queries.notifications().queryKey });
+    client.setQueryData(queries.notifications().queryKey, next);
+    void client.invalidateQueries({ queryKey: queries.notifications().queryKey });
+  };
   const menuRef = useRef<HTMLDetailsElement>(null);
   const router = useRouter();
+  const { showToast } = useToast();
   const unread = items.filter((item) => !item.read).length;
 
   async function markAllRead() {
-    setItems(await api.markNotificationsRead());
+    try { setItems(await api.markNotificationsRead()); }
+    catch { showToast(fr.state.error); }
   }
 
   // Mène au post dans le fil (sans ouvrir de nouvelle page) et ouvre ses commentaires si besoin
   function open(event: MouseEvent, item: AppNotification) {
     event.preventDefault();
     menuRef.current?.removeAttribute("open");
-    setItems((list) =>
-      list.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)),
-    );
-    focusPost.request(item.postId, item.type !== "like");
-    if (window.location.pathname !== "/") router.push("/");
+    void api.markNotificationRead(item.id).then(setItems).catch(() => showToast(fr.state.error));
+    if (item.postId) {
+      focusPost.request(item.postId, item.type !== "like");
+      if (window.location.pathname !== "/") router.push("/");
+    }
   }
 
   return (
@@ -55,7 +66,7 @@ export function NotificationBell({ initial }: { initial: AppNotification[] }) {
         </div>
         <div className="notification-list">
           {items.map((item) => {
-            const actor = members.find((member) => member.id === item.actorId)!;
+            const actor = members.find((member) => member.id === item.actorId);
             const Icon = icons[item.type];
             return (
               <Link
@@ -68,13 +79,14 @@ export function NotificationBell({ initial }: { initial: AppNotification[] }) {
                   <Icon size={16} />
                 </span>
                 <span>
-                  <strong>{actor.name}</strong> {item.message}
+                  <strong>{actor?.name ?? fr.post.anonymous}</strong> {item.message}
                   <small>{relativeTime(item.createdAt)}</small>
                 </span>
                 {!item.read ? <i aria-label={fr.notifications.unread} /> : null}
               </Link>
             );
           })}
+          {!items.length ? <p>{fr.notifications.empty}</p> : null}
         </div>
       </div>
     </details>

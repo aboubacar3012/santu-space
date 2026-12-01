@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queries } from "@/lib/queries";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
 import type { Comment, Member } from "@/types";
@@ -9,6 +11,7 @@ import { CommentForm } from "@/components/CommentForm";
 import { CommentThread } from "@/components/CommentThread";
 import { EmptyState } from "@/components/EmptyState";
 import { useToast } from "@/components/Toast";
+import { Loader } from "@/components/Loader";
 
 type Props = {
   postId: string;
@@ -19,23 +22,18 @@ type Props = {
 };
 
 export function CommentsSection({ postId, members, user, variant = "page", onCountChange }: Props) {
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const client = useQueryClient();
+  const query = useQuery(queries.comments(postId));
+  const [drafts, setDrafts] = useState<Comment[]>([]);
+  const comments = useMemo(() => [...(query.data ?? []), ...drafts], [query.data, drafts]);
+  const loading = query.isPending;
+  const error = query.isError && !query.data;
+  const setComments = (update: (items: Comment[]) => Comment[]) => {
+    void client.cancelQueries({ queryKey: queries.comments(postId).queryKey });
+    client.setQueryData(queries.comments(postId).queryKey, (items) => update(items ?? []));
+  };
   const { showToast } = useToast();
   const inline = variant === "inline";
-
-  useEffect(() => {
-    let active = true;
-    void api
-      .getComments(postId)
-      .then((items) => active && setComments(items))
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [postId]);
 
   async function submit(content: string, parentId: string | null) {
     const optimistic: Comment = {
@@ -48,29 +46,35 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
       likes: 0,
       status: "sending",
     };
-    setComments((items) => [...items, optimistic]);
+    setDrafts((items) => [...items, optimistic]);
     try {
       const saved = await api.createComment(postId, content, parentId);
-      setComments((items) => items.map((item) => (item.id === optimistic.id ? saved : item)));
+      await client.cancelQueries({ queryKey: queries.comments(postId).queryKey });
+      setComments((items) => [...items.filter((item) => item.id !== saved.id), saved]);
+      setDrafts((items) => items.filter((item) => item.id !== optimistic.id));
+      void client.invalidateQueries({ queryKey: queries.comments(postId).queryKey });
       onCountChange?.(1, user.id);
       showToast(fr.post.sent);
     } catch {
-      setComments((items) =>
+      setDrafts((items) =>
         items.map((item) => (item.id === optimistic.id ? { ...item, status: "failed" } : item)),
       );
     }
   }
 
   async function retry(comment: Comment) {
-    setComments((items) =>
+    setDrafts((items) =>
       items.map((item) => (item.id === comment.id ? { ...item, status: "sending" } : item)),
     );
     try {
       const saved = await api.createComment(postId, comment.content, comment.parentId);
-      setComments((items) => items.map((item) => (item.id === comment.id ? saved : item)));
+      await client.cancelQueries({ queryKey: queries.comments(postId).queryKey });
+      setComments((items) => [...items.filter((item) => item.id !== saved.id), saved]);
+      setDrafts((items) => items.filter((item) => item.id !== comment.id));
+      void client.invalidateQueries({ queryKey: queries.comments(postId).queryKey });
       onCountChange?.(1, user.id);
     } catch {
-      setComments((items) =>
+      setDrafts((items) =>
         items.map((item) => (item.id === comment.id ? { ...item, status: "failed" } : item)),
       );
     }
@@ -90,6 +94,7 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
       setComments((items) =>
         items.map((item) => (item.id === comment.id ? { ...item, likes: previous } : item)),
       );
+      showToast(fr.state.error);
     }
   }
 
@@ -131,9 +136,7 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
       )}
       {inline ? composer : <Card className="comment-composer-card">{composer}</Card>}
       {loading ? (
-        <p className="comments-status" role="status">
-          {fr.state.loading}
-        </p>
+        <Loader className="comments-status" />
       ) : error ? (
         <p className="comments-status" role="alert">
           {fr.state.error}

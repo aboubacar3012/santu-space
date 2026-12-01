@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Flag, MoreHorizontal, Paperclip, Pencil, Pin, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queries, updatePostCaches } from "@/lib/queries";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
-import { currentUser } from "@/mocks/members";
+import { useCommunity } from "@/components/CommunityContext";
 import { relativeTime } from "@/lib/utils";
-import type { Member, Post } from "@/types";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { ReactionButton } from "@/components/ReactionButton";
@@ -17,32 +18,28 @@ import { ReportDialog } from "@/components/ReportDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { SkeletonPost } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { Loader } from "@/components/Loader";
 
 export function PostDetail({ postId }: { postId: string }) {
-  const [post, setPost] = useState<Post>();
-  const [members, setMembers] = useState<Member[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { currentUser, members } = useCommunity();
+  const client = useQueryClient();
+  const postQuery = useQuery(queries.post(postId, currentUser.id));
+  const post = postQuery.data;
+  const loading = postQuery.isPending;
+  const error = postQuery.isError && !post;
   const [reportOpen, setReportOpen] = useState(false);
   const [editingPost, setEditingPost] = useState(false);
   const [postDraft, setPostDraft] = useState({ title: "", content: "" });
   const { showToast } = useToast();
   const router = useRouter();
 
-  useEffect(() => {
-    void Promise.all([api.getPost(postId), api.getMembers()])
-      .then(([nextPost, nextMembers]) => {
-        setPost(nextPost);
-        setMembers(nextMembers);
-      })
-      .finally(() => setLoading(false));
-  }, [postId]);
-
   if (loading)
     return (
       <div className="detail-page">
-        <SkeletonPost />
+        <Loader><SkeletonPost /></Loader>
       </div>
     );
+  if (error) return <EmptyState title={fr.state.error} action={<Link href="/">{fr.actions.back}</Link>} />;
   if (!post)
     return <EmptyState title={fr.state.empty} action={<Link href="/">{fr.actions.back}</Link>} />;
   const author = members.find((member) => member.id === post.authorId);
@@ -54,23 +51,31 @@ export function PostDetail({ postId }: { postId: string }) {
   }
 
   async function savePost() {
-    const updated = await api.updatePost(post!.id, postDraft);
-    setPost((item) => (item ? { ...item, ...updated } : item));
-    setEditingPost(false);
-    showToast(fr.post.updated);
+    try {
+      await api.updatePost(post!.id, postDraft);
+      updatePostCaches(client, currentUser.id, postId, (item) => ({ ...item, ...postDraft, excerpt: postDraft.content }));
+      setEditingPost(false);
+      showToast(fr.post.updated);
+    } catch { showToast(fr.state.error); }
   }
 
   async function togglePin() {
-    const nextPosts = await api.togglePin(postId);
-    const next = nextPosts.find((item) => item.id === postId);
-    if (next) setPost(next);
-    showToast(fr.post.pinned);
+    try {
+      await api.togglePin(postId, !post!.pinned);
+      updatePostCaches(client, currentUser.id, postId, (item) => ({ ...item, pinned: !post!.pinned }));
+      showToast(fr.post.pinned);
+    } catch { showToast(fr.state.error); }
   }
 
   async function remove() {
-    await api.deletePost(postId);
-    showToast(fr.post.deleted);
-    router.push("/");
+    try {
+      await api.deletePost(postId);
+      client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => items?.filter((item) => item.id !== postId));
+      client.removeQueries({ queryKey: queries.post(postId, currentUser.id).queryKey });
+      void client.invalidateQueries({ queryKey: queries.community().queryKey });
+      showToast(fr.post.deleted);
+      router.push("/");
+    } catch { showToast(fr.state.error); }
   }
 
   return (
@@ -194,7 +199,8 @@ export function PostDetail({ postId }: { postId: string }) {
             onClick={() => {
               void api
                 .toggleLike(post.id)
-                .then((items) => setPost(items.find((item) => item.id === post.id)));
+                .then((reaction) => updatePostCaches(client, currentUser.id, postId, (item) => ({ ...item, ...reaction })))
+                .catch(() => showToast(fr.state.error));
             }}
           />
           <span>
@@ -207,20 +213,20 @@ export function PostDetail({ postId }: { postId: string }) {
         members={members}
         user={currentUser}
         onCountChange={(delta) =>
-          setPost((item) =>
-            item
-              ? {
-                  ...item,
-                  commentCount: Math.max(0, item.commentCount + delta),
-                }
-              : item,
-          )
+          updatePostCaches(client, currentUser.id, postId, (item) => ({
+            ...item, commentCount: Math.max(0, item.commentCount + delta),
+          }))
         }
       />
       <ReportDialog
         open={reportOpen}
         onClose={() => setReportOpen(false)}
-        onSubmit={() => showToast(fr.report.sent)}
+        onSubmit={(reason) => {
+          void api.reportPost(postId, reason).then(() => {
+            void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+            showToast(fr.report.sent);
+          }).catch(() => showToast(fr.state.error));
+        }}
       />
     </div>
   );

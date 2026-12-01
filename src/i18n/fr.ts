@@ -1,5 +1,22 @@
 export const fr = {
   brand: "Santu Space",
+  auth: {
+    welcome: "Bienvenue sur Santu Space",
+    subtitle: "Connectez-vous pour retrouver votre communauté.",
+    signIn: "Se connecter",
+    signUp: "Créer un compte",
+    firstName: "Prénom",
+    lastName: "Nom",
+    email: "Adresse e-mail",
+    password: "Mot de passe",
+    passwordHint: "Au moins 12 caractères.",
+    loading: "Veuillez patienter…",
+    signInError: "Connexion impossible. Vérifiez vos identifiants et réessayez.",
+    signUpError: "Impossible de créer le compte. Vérifiez les informations et réessayez.",
+    sessionError: "Impossible de renouveler la session. Vérifiez votre connexion.",
+    noAccount: "Pas encore de compte ?",
+    hasAccount: "Vous avez déjà un compte ?",
+  },
   community: {
     search: "Rechercher dans cet espace…",
     soon: "Bientôt",
@@ -17,7 +34,7 @@ export const fr = {
     settings: "Paramètres",
     explore: "Découvrir la communauté",
     offline:
-      "Vous êtes hors ligne. Vos données restent disponibles localement.",
+      "Vous êtes hors ligne. Vérifiez votre connexion.",
   },
   actions: {
     close: "Fermer",
@@ -160,7 +177,7 @@ export const fr = {
     viewPost: "Voir la publication",
     noReports: "Aucun signalement à examiner.",
     resolve: "Traiter",
-    saved: "Paramètres enregistrés localement.",
+    saved: "Paramètres enregistrés.",
     adminOnly: "Cette page est réservée aux administrateurs.",
     adminArea: "Espace administrateur",
     categoryAdded: "Nouvelle catégorie ajoutée.",

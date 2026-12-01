@@ -71,7 +71,7 @@ export type AppNotification = {
   id: string;
   type: "reply" | "mention" | "like";
   actorId: string;
-  postId: string;
+  postId: string | null;
   message: string;
   createdAt: string;
   read: boolean;

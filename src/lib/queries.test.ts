@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { mock, test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient } from "@tanstack/react-query";
+import { Loader } from "../components/Loader";
+import { queries, updatePostCaches } from "./queries";
+import type { Post } from "../types";
+
+test("les lectures simultanées partagent le cache et son invalidation recharge les données", async (t) => {
+  const previous = process.env.NEXT_PUBLIC_COMMUNITY_ID;
+  process.env.NEXT_PUBLIC_COMMUNITY_ID = "test-community";
+  t.after(() => {
+    mock.restoreAll();
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_COMMUNITY_ID;
+    else process.env.NEXT_PUBLIC_COMMUNITY_ID = previous;
+  });
+  let calls = 0;
+  mock.method(globalThis, "fetch", async () => {
+    calls++;
+    return Response.json({ name: `Communauté ${calls}`, members: [], categories: [] });
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } });
+  const [first, second] = await Promise.all([
+    client.fetchQuery(queries.community()), client.fetchQuery(queries.community()),
+  ]);
+  assert.equal(calls, 1);
+  assert.equal(first.name, second.name);
+  await client.invalidateQueries({ queryKey: queries.community().queryKey });
+  const refreshed = await client.fetchQuery(queries.community());
+  assert.equal(calls, 2);
+  assert.equal(refreshed.name, "Communauté 2");
+  client.clear();
+  assert.equal(client.getQueryData(queries.community().queryKey), undefined);
+});
+
+test("une modification synchronise le fil et le détail sans modifier les autres utilisateurs", () => {
+  const client = new QueryClient();
+  const post: Post = {
+    id: "p1", authorId: "a1", categoryId: "c1", title: "Test", content: "Contenu",
+    excerpt: "Contenu", createdAt: "2026-01-01", likes: 0, liked: false,
+    commentCount: 0, pinned: false,
+  };
+  client.setQueryData(queries.posts("u1").queryKey, [post]);
+  client.setQueryData(queries.post("p1", "u1").queryKey, post);
+  client.setQueryData(queries.posts("u2").queryKey, [post]);
+  updatePostCaches(client, "u1", "p1", (item) => ({ ...item, likes: 1, liked: true }));
+  assert.equal(client.getQueryData(queries.posts("u1").queryKey)?.[0].likes, 1);
+  assert.equal(client.getQueryData(queries.post("p1", "u1").queryKey)?.liked, true);
+  assert.equal(client.getQueryData(queries.posts("u2").queryKey)?.[0].likes, 0);
+  client.clear();
+});
+
+test("le loader annonce le chargement avec ou sans skeleton", () => {
+  const plain = renderToStaticMarkup(createElement(Loader, { label: "Chargement" }));
+  const skeleton = renderToStaticMarkup(createElement(Loader, { label: "Chargement" }, createElement("i", { "aria-hidden": true })));
+  for (const html of [plain, skeleton]) {
+    assert.match(html, /role="status"/);
+    assert.match(html, /aria-busy="true"/);
+    assert.match(html, /Chargement/);
+  }
+});

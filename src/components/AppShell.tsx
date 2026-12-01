@@ -5,6 +5,9 @@ import { WifiOff } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { ToastProvider } from "@/components/Toast";
 import { fr } from "@/i18n/fr";
+import { CommunityProvider } from "@/components/CommunityContext";
+import { SessionActivity } from "@/components/SessionActivity";
+import { QueryProvider } from "@/components/QueryProvider";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(true);
@@ -21,15 +24,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ToastProvider>
+    <QueryProvider><ToastProvider>
+      <SessionActivity />
       {!online ? (
         <div className="offline-banner" role="status">
           <WifiOff size={16} />
           {fr.community.offline}
         </div>
       ) : null}
+      <CommunityProvider>
       <AppHeader />
       <main className="page-shell">{children}</main>
-    </ToastProvider>
+      </CommunityProvider>
+    </ToastProvider></QueryProvider>
   );
 }

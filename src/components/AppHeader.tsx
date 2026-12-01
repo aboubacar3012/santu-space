@@ -1,10 +1,10 @@
 "use client";
 
 import { Bell, MessageCircle } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Suspense } from "react";
-import { api } from "@/lib/api";
-import type { AppNotification } from "@/types";
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "@/lib/queries";
+import { Loader } from "@/components/Loader";
 import { fr } from "@/i18n/fr";
 import { CommunityBrand } from "@/components/CommunityBrand";
 import { SearchBar } from "@/components/SearchBar";
@@ -13,11 +13,7 @@ import { UserMenu } from "@/components/UserMenu";
 import { TabsNav } from "@/components/TabsNav";
 
 export function AppHeader() {
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-
-  useEffect(() => {
-    void api.getNotifications().then(setNotifications);
-  }, []);
+  const notifications = useQuery(queries.notifications());
 
   return (
     <header className="app-header">
@@ -34,12 +30,14 @@ export function AppHeader() {
             <MessageCircle size={20} />
             <span>{fr.community.soon}</span>
           </button>
-          {notifications.length ? (
-            <NotificationBell initial={notifications} />
+          {notifications.data ? (
+            <NotificationBell items={notifications.data} />
+          ) : notifications.isError ? (
+            <span role="alert" title={fr.state.error}><Bell size={20} /></span>
           ) : (
-            <span className="icon-button skeleton-notification" aria-label={fr.state.loading}>
+            <Loader className="icon-button skeleton-notification">
               <Bell size={20} />
-            </span>
+            </Loader>
           )}
           <UserMenu />
         </div>

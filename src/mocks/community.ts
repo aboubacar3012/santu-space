@@ -1,9 +1,9 @@
 import type { Community, Category, Report } from "@/types";
 
 export const community: Community = {
-  id: "lycee-conakry",
+  id: "santu-space",
   name: "Santu Space Network",
-  shortName: "LEC",
+  shortName: "santu",
   description: "Un espace calme et vivant pour partager les cours, s'entraider, célébrer nos réussites et rester informés.",
   city: "Conakry, Guinée",
   bannerLabel: "Apprendre · Partager · Grandir",
@@ -20,9 +20,6 @@ export const community: Community = {
 export const categories: Category[] = [
   { id: "general", name: "Général", color: "green", order: 0 },
   { id: "announcements", name: "Annonces", color: "blue", order: 1 },
-  { id: "mathematics", name: "Mathématiques", color: "purple", order: 2 },
-  { id: "science", name: "Sciences", color: "orange", order: 3 },
-  { id: "languages", name: "Langues", color: "pink", order: 4 },
   { id: "help", name: "Entraide", color: "yellow", order: 5 },
 ];
 

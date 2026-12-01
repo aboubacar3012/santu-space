@@ -1,5 +1,42 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Database
+
+Configure `.env` and `.env.local` using `.env.example`, then run
+`npx prisma migrate deploy` and `npm run db:seed` against a test database.
+The seed inserts the local demonstration data once and refuses to overwrite an
+existing community. Posts whose category was removed are assigned to Général.
+Like counts are limited by the number of available demonstration users.
+
+## Authentication
+
+Set `SANTU_COMMUNITY_ID`, `NEXT_PUBLIC_COMMUNITY_ID`, `BETTER_AUTH_URL` and a
+unique random `BETTER_AUTH_SECRET` in the local environment. The URL must be the
+public origin of the application. New accounts join the configured community.
+Sessions expire after 24 hours of inactivity; interaction renews the session.
+Email addresses are not verified and password recovery is not available.
+The demonstration users created by the seed have no passwords and cannot log in.
+
+To create the first administrator, set `SANTU_BOOTSTRAP_PASSWORD` temporarily in
+`.env.local`, run `npm run admin:create -- ADMIN_EMAIL`, then remove that
+variable from the file. The command refuses to modify an existing account.
+Do not use a password that has been shared in a chat. Configure the auth URL and
+secret separately in every deployment, and keep the secret private.
+The auth rate limiter uses a shared database-backed bucket unless a trusted
+deployment proxy is configured; do not trust client-supplied IP headers.
+
+The integration tests create and delete a temporary account and post in the
+configured database. With the environment variables loaded, run
+`npm run test:integration` only against a dedicated test database containing
+the seeded community.
+
+## Client data
+
+Frontend reads use TanStack Query. Query keys and query functions are defined in
+`src/lib/queries.ts`; shared community and profile data are reused across pages.
+Mutations update the affected cache, and the cache is cleared on sign-out.
+Use `Loader` for accessible loading states, optionally wrapping a skeleton.
+
 ## Getting Started
 
 First, run the development server:

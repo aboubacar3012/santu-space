@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/server/auth";
+import { ApiError, getSessionUserId } from "@/lib/server/auth";
 import { apiError, parseJson } from "@/lib/server/api-response";
 import { profileSchema } from "@/lib/server/schemas";
 import { prisma } from "@/lib/prisma";
 
-const select = {
+function profileSelect() {
+  const communityId = process.env.SANTU_COMMUNITY_ID;
+  if (!communityId) throw new ApiError(503, "Communauté non configurée.");
+  return {
   id: true,
   firstName: true,
   lastName: true,
@@ -16,12 +19,13 @@ const select = {
   bio: true,
   createdAt: true,
   memberships: {
-    where: { communityId: process.env.SANTU_MOCK_COMMUNITY_ID ?? "lycee-conakry" },
+    where: { communityId },
     select: { role: true, joinedAt: true },
     take: 1,
   },
   _count: { select: { posts: true } },
-} as const;
+  } as const;
+}
 
 function profileDto(user: {
   id: string;
@@ -58,10 +62,10 @@ function profileDto(user: {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const userId = getSessionUserId();
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { ...select, isActive: true } });
+    const userId = await getSessionUserId(request);
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { ...profileSelect(), isActive: true } });
     if (!user) return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
     return NextResponse.json(profileDto(user));
   } catch (error) {
@@ -71,9 +75,9 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const userId = getSessionUserId();
+    const userId = await getSessionUserId(request);
     const input = await parseJson(request, profileSchema);
-    const user = await prisma.user.update({ where: { id: userId }, data: input, select: { ...select, isActive: true } });
+    const user = await prisma.user.update({ where: { id: userId }, data: { ...input, name: `${input.firstName} ${input.lastName}` }, select: { ...profileSelect(), isActive: true } });
     return NextResponse.json(profileDto(user));
   } catch (error) {
     return apiError(error);

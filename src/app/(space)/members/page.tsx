@@ -1,26 +1,18 @@
 "use client";
 
 import { Search, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { community } from "@/mocks/community";
-import { api } from "@/lib/api";
+import { useMemo, useState } from "react";
+import { useCommunity } from "@/components/CommunityContext";
 import { fr } from "@/i18n/fr";
-import type { Member, MemberRole } from "@/types";
+import type { MemberRole } from "@/types";
 import { MemberCard } from "@/components/MemberCard";
-import { SkeletonMemberRow } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/ui/card";
 
 export default function MembersPage() {
-  const [members, setMembers] = useState<Member[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { community, members } = useCommunity();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<"all" | MemberRole>("all");
-
-  useEffect(() => {
-    void api.getMembers().then(setMembers).catch(() => setError(true)).finally(() => setLoading(false));
-  }, []);
 
   const filtered = useMemo(() => members.filter((member) =>
     (role === "all" || member.role === role) && member.name.toLowerCase().includes(query.toLowerCase().trim()),
@@ -38,7 +30,7 @@ export default function MembersPage() {
           <option value="member">{fr.members.member}</option>
         </select>
       </div>
-      {error ? <EmptyState title={fr.state.error} /> : loading ? <Card><ul className="member-list" aria-label={fr.common.loadingMembers} aria-busy="true">{Array.from({ length: 8 }, (_, index) => <SkeletonMemberRow key={index} />)}</ul></Card> : filtered.length ? <Card><ul className="member-list">{filtered.map((member) => <MemberCard key={member.id} member={member} />)}</ul></Card> : <EmptyState title={fr.state.empty} />}
+      {filtered.length ? <Card><ul className="member-list">{filtered.map((member) => <MemberCard key={member.id} member={member} />)}</ul></Card> : <EmptyState title={fr.state.empty} />}
     </section>
   );
 }

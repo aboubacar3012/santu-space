@@ -6,10 +6,10 @@ import { apiError, parseJson } from "@/lib/server/api-response";
 import { communitySchema } from "@/lib/server/schemas";
 import { memberDto } from "@/lib/server/serializers";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ communityId: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
   try {
     const { communityId } = await params;
-    await requireMembership(communityId);
+    await requireMembership(communityId, request);
     const community = await prisma.community.findUniqueOrThrow({
       where: { id: communityId },
       include: {
@@ -41,7 +41,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ com
 export async function PATCH(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
   try {
     const { communityId } = await params;
-    await requireMembership(communityId, [MembershipRole.ADMIN]);
+    await requireMembership(communityId, request, [MembershipRole.ADMIN]);
     const data = await parseJson(request, communitySchema);
     const community = await prisma.community.update({ where: { id: communityId }, data });
     return NextResponse.json(community);

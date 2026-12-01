@@ -1,14 +1,14 @@
 "use client";
 
 import { ImagePlus, Send, X } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fr } from "@/i18n/fr";
 import type { Category, Member } from "@/types";
 
-type Draft = { title: string; content: string; categoryId: string; attachment?: string };
+type Draft = { title: string; content: string; categoryId: string };
 
 export function PostComposer({
   user,
@@ -25,7 +25,6 @@ export function PostComposer({
     content: "",
     categoryId: categories[0]?.id ?? "",
   });
-  const fileRef = useRef<HTMLInputElement>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,20 +94,9 @@ export function PostComposer({
                 </option>
               ))}
             </select>
-            <input
-              ref={fileRef}
-              className="sr-only"
-              type="file"
-              aria-label={fr.actions.attach}
-              tabIndex={-1}
-              accept="image/*,.pdf,.doc,.docx"
-              onChange={(event) =>
-                setDraft({ ...draft, attachment: event.target.files?.[0]?.name })
-              }
-            />
-            <Button variant="secondary" onClick={() => fileRef.current?.click()}>
+            <Button variant="secondary" disabled aria-label={`${fr.actions.attach} — ${fr.community.soon}`}>
               <ImagePlus size={16} />
-              {draft.attachment ?? fr.actions.attach}
+              {fr.actions.attach} · {fr.community.soon}
             </Button>
             <Button type="submit">
               <Send size={16} />

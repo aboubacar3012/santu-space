@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { mock, test } from "node:test";
+import { api } from "./api";
+
+test("le fil utilise la session et toutes les pages fournies par l'API", async (t) => {
+  const previous = process.env.NEXT_PUBLIC_COMMUNITY_ID;
+  process.env.NEXT_PUBLIC_COMMUNITY_ID = "test-community";
+  t.after(() => {
+    mock.restoreAll();
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_COMMUNITY_ID;
+    else process.env.NEXT_PUBLIC_COMMUNITY_ID = previous;
+  });
+
+  const paths: string[] = [];
+  mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const path = String(input);
+    paths.push(path);
+    const secondPage = path.includes("cursor=post-1");
+    const post = {
+      id: secondPage ? "post-2" : "post-1",
+      authorId: "user-a", categoryId: "general", title: "Test", content: "Contenu",
+      attachmentUrl: null, createdAt: "2026-01-01T00:00:00.000Z", pinned: false,
+      likes: [{ userId: "user-b" }], _count: { comments: 1 }, comments: [{ author: { id: "user-a" } }],
+    };
+    return Response.json({ items: [post], nextCursor: secondPage ? null : "post-1" });
+  });
+  const posts = await api.getPosts("user-b");
+  assert.equal(posts.length, 2);
+  assert.equal(posts[0].liked, true);
+  assert.equal(posts[0].lastCommenterId, "user-a");
+  assert.ok(paths.some((path) => path.includes("cursor=post-1")));
+});
+
+test("publier et aimer utilisent les réponses des mutations sans lecture supplémentaire", async (t) => {
+  const previous = process.env.NEXT_PUBLIC_COMMUNITY_ID;
+  process.env.NEXT_PUBLIC_COMMUNITY_ID = "test-community";
+  t.after(() => {
+    mock.restoreAll();
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_COMMUNITY_ID;
+    else process.env.NEXT_PUBLIC_COMMUNITY_ID = previous;
+  });
+  const methods: string[] = [];
+  mock.method(globalThis, "fetch", async (_input: string | URL | Request, init?: RequestInit) => {
+    methods.push(init?.method ?? "GET");
+    if (methods.length === 2) return Response.json({ likes: 1, liked: true });
+    return Response.json({
+      id: "p1", authorId: "u1", categoryId: "c1", title: "Test", content: "Contenu",
+      attachmentUrl: null, createdAt: "2026-01-01", pinned: false, likes: [],
+    });
+  });
+  const post = await api.createPost({ title: "Test", content: "Contenu", categoryId: "c1" }, "u1");
+  assert.equal(post.commentCount, 0);
+  assert.equal(post.liked, false);
+  assert.deepEqual(await api.toggleLike(post.id), { likes: 1, liked: true });
+  assert.deepEqual(methods, ["POST", "POST"]);
+});

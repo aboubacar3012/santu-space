@@ -1,143 +1,96 @@
 import { MembershipRole, NotificationType, PrismaClient, ReportStatus } from "@prisma/client";
-import { community, categories as mockCategories, reports as mockReports } from "../src/mocks/community";
-import { comments as mockComments, posts as mockPosts } from "../src/mocks/posts";
-import { members } from "../src/mocks/members";
-import { notifications as mockNotifications } from "../src/mocks/notifications";
+import { community, categories, reports } from "../src/mocks/community";
+import { members, currentUser } from "../src/mocks/members";
+import { posts, comments } from "../src/mocks/posts";
+import { notifications } from "../src/mocks/notifications";
 
 const prisma = new PrismaClient();
 
-function role(value: string): MembershipRole {
-  if (value === "admin") return MembershipRole.ADMIN;
-  if (value === "moderator") return MembershipRole.MODERATOR;
-  return MembershipRole.MEMBER;
-}
-
 async function main() {
-  await prisma.community.deleteMany({ where: { id: community.id } });
+  const categoryIds = new Set(categories.map((category) => category.id));
+  if (!categoryIds.has("general")) throw new Error("La catégorie Général est nécessaire pour importer les publications.");
+  const commentById = new Map(comments.map((comment) => [comment.id, comment]));
+  const rootByPost = new Map(comments.filter((comment) => !comment.parentId).map((comment) => [comment.postId, comment.id]));
 
-  for (const member of members) {
-    await prisma.user.upsert({
-      where: { id: member.id },
-      create: {
-        id: member.id,
-        firstName: member.firstName,
-        lastName: member.lastName,
-        email: member.email ?? `${member.id}@exemple.gn`,
-        phone: member.phone,
-        showEmail: member.showEmail,
-        showPhone: member.showPhone,
-        avatarColor: member.color,
-        bio: member.bio,
-      },
-      update: {
-        firstName: member.firstName,
-        lastName: member.lastName,
-        phone: member.phone,
-        showEmail: member.showEmail,
-        showPhone: member.showPhone,
-        avatarColor: member.color,
-        bio: member.bio,
-      },
-    });
-  }
-
-  await prisma.community.create({
-    data: {
+  await prisma.$transaction(async (tx) => {
+    if (await tx.community.findUnique({ where: { id: community.id } })) {
+      throw new Error("La communauté existe déjà : le seed ne modifie pas les données existantes.");
+    }
+    await tx.user.createMany({ data: members.map((member) => ({
+      id: member.id,
+      firstName: member.firstName,
+      lastName: member.lastName,
+      name: member.name,
+      email: member.email ?? `${member.id}@example.invalid`,
+      phone: member.phone,
+      showEmail: member.showEmail,
+      showPhone: member.showPhone,
+      avatarColor: member.color,
+      bio: member.bio,
+    })) });
+    await tx.community.create({ data: {
       id: community.id,
       name: community.name,
       shortName: community.shortName,
       description: community.description,
       city: community.city,
-      memberships: {
-        create: members.map((member) => ({
-          userId: member.id,
-          role: role(member.role),
-          joinedAt: new Date(member.joinedAt),
-        })),
-      },
-      categories: {
-        create: mockCategories.map((category) => ({
-          id: category.id,
-          name: category.name,
-          color: category.color,
-          order: category.order,
-        })),
-      },
-    },
-  });
-
-  for (const post of mockPosts) {
-    await prisma.post.create({
-      data: {
-        id: post.id,
-        communityId: community.id,
-        authorId: post.authorId,
-        categoryId: post.categoryId,
-        title: post.title,
-        content: post.content,
-        attachmentUrl: post.attachment ?? null,
-        pinned: post.pinned,
-        createdAt: new Date(post.createdAt),
-      },
+      bannerLabel: community.bannerLabel,
+      rules: community.rules,
+    } });
+    await tx.membership.createMany({ data: members.map((member) => ({
+      userId: member.id,
+      communityId: community.id,
+      role: member.role === "admin" ? MembershipRole.ADMIN : member.role === "moderator" ? MembershipRole.MODERATOR : MembershipRole.MEMBER,
+      joinedAt: new Date(member.joinedAt),
+    })) });
+    await tx.category.createMany({ data: categories.map((category) => ({ ...category, communityId: community.id })) });
+    await tx.post.createMany({ data: posts.map((post) => ({
+      id: post.id,
+      communityId: community.id,
+      authorId: post.authorId,
+      categoryId: categoryIds.has(post.categoryId) ? post.categoryId : "general",
+      title: post.title,
+      content: post.content,
+      attachmentUrl: post.attachment ?? null,
+      pinned: post.pinned,
+      createdAt: new Date(post.createdAt),
+    })) });
+    const commentData = (comment: typeof comments[number], parentId: string | null) => ({
+      id: comment.id, postId: comment.postId, authorId: comment.authorId,
+      content: comment.content, parentId, createdAt: new Date(comment.createdAt),
     });
-  }
-
-  for (const comment of mockComments) {
-    await prisma.comment.create({
-      data: {
-        id: comment.id,
-        postId: comment.postId,
-        authorId: comment.authorId,
-        parentId: comment.parentId,
-        content: comment.content,
-        createdAt: new Date(comment.createdAt),
-      },
+    await tx.comment.createMany({ data: comments.filter((comment) => !comment.parentId).map((comment) => commentData(comment, null)) });
+    await tx.comment.createMany({ data: comments.filter((comment) => comment.parentId).map((comment) => {
+      const parent = comment.parentId && commentById.get(comment.parentId);
+      const parentId = parent && parent.postId === comment.postId && !parent.parentId
+        ? parent.id : rootByPost.get(comment.postId);
+      if (!parentId) throw new Error(`Commentaire parent introuvable pour ${comment.id}.`);
+      return commentData(comment, parentId);
+    }) });
+    const postLikes = posts.flatMap((post) => {
+      const eligible = members.filter((member) => member.id !== currentUser.id);
+      const likedBy = post.liked ? [currentUser, ...eligible] : eligible;
+      return likedBy.slice(0, post.likes).map((member) => ({ postId: post.id, userId: member.id }));
     });
-  }
-
-  for (const post of mockPosts.filter((item) => item.liked)) {
-    await prisma.postLike.create({ data: { postId: post.id, userId: "member-1" } });
-  }
-
-  for (const report of mockReports) {
-    await prisma.report.create({
-      data: {
-        id: report.id,
-        communityId: community.id,
-        postId: report.postId,
-        reporterId: "member-3",
-        reason: report.reason,
-        status: report.status === "pending" ? ReportStatus.PENDING : ReportStatus.REVIEWED,
-        createdAt: new Date(report.createdAt),
-      },
-    });
-  }
-
-  for (const notification of mockNotifications) {
-    await prisma.notification.create({
-      data: {
-        id: notification.id,
-        communityId: community.id,
-        recipientId: "member-1",
-        actorId: notification.actorId,
-        postId: notification.postId,
-        type: notification.type === "reply"
-          ? NotificationType.REPLY
-          : notification.type === "mention"
-            ? NotificationType.MENTION
-            : NotificationType.LIKE,
-        message: notification.message,
-        read: notification.read,
-        createdAt: new Date(notification.createdAt),
-      },
-    });
-  }
+    await tx.postLike.createMany({ data: postLikes });
+    await tx.commentLike.createMany({ data: comments.flatMap((comment) =>
+      members.slice(0, comment.likes).map((member) => ({ commentId: comment.id, userId: member.id })),
+    ) });
+    await tx.report.createMany({ data: reports.map((report) => ({
+      id: report.id, communityId: community.id, postId: report.postId, reporterId: "member-3",
+      reason: report.reason, status: report.status === "pending" ? ReportStatus.PENDING : ReportStatus.REVIEWED,
+      createdAt: new Date(report.createdAt),
+    })) });
+    await tx.notification.createMany({ data: notifications.map((notification) => ({
+      id: notification.id, communityId: community.id, recipientId: currentUser.id,
+      actorId: notification.actorId, postId: notification.postId,
+      type: notification.type === "reply" ? NotificationType.REPLY : notification.type === "mention" ? NotificationType.MENTION : NotificationType.LIKE,
+      message: notification.message, read: notification.read, createdAt: new Date(notification.createdAt),
+    })) });
+  }, { timeout: 30000 });
+  console.log("Données de démonstration importées.");
 }
 
 main()
-  .then(async () => prisma.$disconnect())
-  .catch(async (error) => {
-    console.error(error);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+  .catch((error: unknown) => { console.error("Échec du seed :", error); process.exitCode = 1; })
+  .finally(() => prisma.$disconnect());

@@ -4,10 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { requireMembership } from "@/lib/server/auth";
 import { apiError } from "@/lib/server/api-response";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ communityId: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
   try {
     const { communityId } = await params;
-    await requireMembership(communityId, [MembershipRole.ADMIN, MembershipRole.MODERATOR]);
+    await requireMembership(communityId, request, [MembershipRole.ADMIN, MembershipRole.MODERATOR]);
     const reports = await prisma.report.findMany({
       where: { communityId, status: "PENDING" },
       orderBy: { createdAt: "asc" },

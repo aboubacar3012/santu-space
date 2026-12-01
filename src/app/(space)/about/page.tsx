@@ -1,11 +1,13 @@
+"use client";
+
 import { Check, MapPin, ShieldCheck, Users } from "lucide-react";
-import { community } from "@/mocks/community";
-import { members } from "@/mocks/members";
+import { useCommunity } from "@/components/CommunityContext";
 import { fr } from "@/i18n/fr";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 
 export default function AboutPage() {
+  const { community, members } = useCommunity();
   const admins = members.filter((member) => member.role === "admin" || member.role === "moderator");
   return (
     <section className="about-page">

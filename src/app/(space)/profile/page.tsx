@@ -1,55 +1,30 @@
 "use client";
 
 import { Eye, EyeOff, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
 import type { Member } from "@/types";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/EmptyState";
-import { SkeletonMember, SkeletonSidebar } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { useCommunity } from "@/components/CommunityContext";
 
 type ProfileForm = Pick<Member, "firstName" | "lastName" | "email" | "phone" | "showEmail" | "showPhone">;
 
 export default function ProfilePage() {
-  const [profile, setProfile] = useState<Member>();
-  const [form, setForm] = useState<ProfileForm>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { currentUser: profile, updateCurrentUser } = useCommunity();
+  const [form, setForm] = useState<ProfileForm>(() => ({
+    firstName: profile.firstName, lastName: profile.lastName, email: profile.email,
+    phone: profile.phone, showEmail: profile.showEmail, showPhone: profile.showPhone,
+  }));
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const { showToast } = useToast();
 
-  useEffect(() => {
-    void api.getCurrentUser()
-      .then((member) => {
-        setProfile(member);
-        setForm({
-          firstName: member.firstName,
-          lastName: member.lastName,
-          email: member.email,
-          phone: member.phone,
-          showEmail: member.showEmail,
-          showPhone: member.showPhone,
-        });
-      })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
-    return <section className="profile-page"><SkeletonSidebar /><SkeletonMember /></section>;
-  }
-
-  if (error || !profile || !form) {
-    return <EmptyState title={fr.state.error} />;
-  }
-
   function update<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) {
-    setForm((current) => current ? { ...current, [key]: value } : current);
+    setForm((current) => ({ ...current, [key]: value }));
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -59,7 +34,7 @@ export default function ProfilePage() {
     setSaveFailed(false);
     try {
       const updated = await api.updateProfile(form);
-      setProfile(updated);
+      updateCurrentUser(updated);
       setForm({
         firstName: updated.firstName,
         lastName: updated.lastName,

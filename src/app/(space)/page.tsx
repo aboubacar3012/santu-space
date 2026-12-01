@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { api } from "@/lib/api";
-import { currentUser } from "@/mocks/members";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queries, updatePostCaches } from "@/lib/queries";
+import { useCommunity } from "@/components/CommunityContext";
 import { fr } from "@/i18n/fr";
-import type { Category, Community, Member, Post, SortMode } from "@/types";
+import type { Post, SortMode } from "@/types";
 import { PostComposer } from "@/components/PostComposer";
 import { CategoryChips } from "@/components/CategoryChips";
 import { PostCard } from "@/components/PostCard";
@@ -17,6 +19,7 @@ import { TopMembersCard } from "@/components/TopMembersCard";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/Toast";
 import { focusPost, useFocusRequest } from "@/lib/focus-post";
+import { Loader } from "@/components/Loader";
 
 const pageSize = 6;
 const FOCUS_TTL = 15_000;
@@ -36,13 +39,14 @@ function arrange(posts: Post[], category: string, sort: SortMode) {
 }
 
 export default function CommunityPage() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [community, setCommunity] = useState<Community>();
-  const [topMembers, setTopMembers] = useState<Member[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { currentUser, community, members, categories } = useCommunity();
+  const client = useQueryClient();
+  const postQuery = useQuery(queries.posts(currentUser.id));
+  const [drafts, setDrafts] = useState<Post[]>([]);
+  const posts = useMemo(() => [...drafts, ...(postQuery.data ?? [])], [drafts, postQuery.data]);
+  const topMembers = useMemo(() => [...members].sort((a, b) => b.posts - a.posts).slice(0, 5), [members]);
+  const loading = postQuery.isPending;
+  const error = postQuery.isError && !postQuery.data;
   const [selected, setSelected] = useState("all");
   const [sort, setSort] = useState<SortMode>("recent");
   const [visible, setVisible] = useState(pageSize);
@@ -51,33 +55,6 @@ export default function CommunityPage() {
   const focus = useFocusRequest();
   const handledToken = useRef(0);
   const [appliedToken, setAppliedToken] = useState(0);
-
-  useEffect(() => {
-    void Promise.all([
-      api.getPosts(),
-      api.getMembers(),
-      api.getCategories(),
-      api.getCommunity(),
-      api.getTopMembers(),
-    ])
-      .then(
-        ([
-          nextPosts,
-          nextMembers,
-          nextCategories,
-          nextCommunity,
-          nextTopMembers,
-        ]) => {
-          setPosts(nextPosts);
-          setMembers(nextMembers);
-          setCategories(nextCategories);
-          setCommunity(nextCommunity);
-          setTopMembers(nextTopMembers);
-        },
-      )
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
-  }, []);
 
   const target = focus
     ? posts.find((post) => post.id === focus.postId)
@@ -138,15 +115,16 @@ export default function CommunityPage() {
       pinned: false,
       status: "sending",
     };
-    setPosts((items) => [optimistic, ...items]);
+    setDrafts((items) => [optimistic, ...items]);
     try {
-      const saved = await api.createPost(draft);
-      setPosts((items) =>
-        items.map((post) => (post.id === optimistic.id ? saved : post)),
-      );
+      const saved = await api.createPost(draft, currentUser.id);
+      await client.cancelQueries({ queryKey: queries.posts(currentUser.id).queryKey });
+      client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => [saved, ...(items ?? []).filter((item) => item.id !== saved.id)]);
+      setDrafts((items) => items.filter((post) => post.id !== optimistic.id));
+      void client.invalidateQueries({ queryKey: queries.community().queryKey });
       showToast(fr.feed.published);
     } catch {
-      setPosts((items) =>
+      setDrafts((items) =>
         items.map((post) =>
           post.id === optimistic.id ? { ...post, status: "failed" } : post,
         ),
@@ -155,18 +133,19 @@ export default function CommunityPage() {
   }
 
   async function retry(post: Post) {
-    setPosts((items) =>
+    setDrafts((items) =>
       items.map((item) =>
         item.id === post.id ? { ...item, status: "sending" } : item,
       ),
     );
     try {
-      const saved = await api.createPost(post);
-      setPosts((items) =>
-        items.map((item) => (item.id === post.id ? saved : item)),
-      );
+      const saved = await api.createPost(post, currentUser.id);
+      await client.cancelQueries({ queryKey: queries.posts(currentUser.id).queryKey });
+      client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => [saved, ...(items ?? []).filter((item) => item.id !== saved.id)]);
+      setDrafts((items) => items.filter((item) => item.id !== post.id));
+      void client.invalidateQueries({ queryKey: queries.community().queryKey });
     } catch {
-      setPosts((items) =>
+      setDrafts((items) =>
         items.map((item) =>
           item.id === post.id ? { ...item, status: "failed" } : item,
         ),
@@ -186,7 +165,7 @@ export default function CommunityPage() {
       <EmptyState
         title={fr.state.error}
         action={
-          <Button onClick={() => location.reload()}>
+          <Button onClick={() => void postQuery.refetch()}>
             <AlertCircle size={16} />
             {fr.actions.retry}
           </Button>
@@ -210,7 +189,7 @@ export default function CommunityPage() {
             onPublish={publish}
           />
         ) : (
-          <SkeletonPost />
+          <Loader><SkeletonPost /></Loader>
         )}
         {!loading ? (
           <CategoryChips
@@ -230,9 +209,9 @@ export default function CommunityPage() {
           aria-busy={loading}
         >
           {loading ? (
-            Array.from({ length: 3 }, (_, index) => (
+            <Loader>{Array.from({ length: 3 }, (_, index) => (
               <SkeletonPost key={index} />
-            ))
+            ))}</Loader>
           ) : filtered.length ? (
             filtered.slice(0, visible).map((post) => {
               const author =
@@ -259,26 +238,22 @@ export default function CommunityPage() {
                   members={members}
                   user={currentUser}
                   onCommentCountChange={(delta, commenterId) =>
-                    setPosts((items) =>
-                      items.map((item) =>
-                        item.id === post.id
-                          ? {
-                              ...item,
-                              commentCount: Math.max(
-                                0,
-                                item.commentCount + delta,
-                              ),
-                              lastCommenterId:
-                                commenterId ?? item.lastCommenterId,
-                            }
-                          : item,
-                      ),
-                    )
+                    updatePostCaches(client, currentUser.id, post.id, (item) => ({
+                      ...item, commentCount: Math.max(0, item.commentCount + delta),
+                      lastCommenterId: commenterId ?? item.lastCommenterId,
+                    }))
                   }
                   onLike={() => {
-                    void api.toggleLike(post.id).then(setPosts);
+                    void api.toggleLike(post.id).then((reaction) =>
+                      updatePostCaches(client, currentUser.id, post.id, (item) => ({ ...item, ...reaction }))
+                    ).catch(() => showToast(fr.state.error));
                   }}
-                  onReport={() => showToast(fr.report.sent)}
+                  onReport={(reason) => {
+                    void api.reportPost(post.id, reason).then(() => {
+                      void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+                      showToast(fr.report.sent);
+                    }).catch(() => showToast(fr.state.error));
+                  }}
                   onRetry={
                     post.status === "failed"
                       ? () => void retry(post)
@@ -303,8 +278,7 @@ export default function CommunityPage() {
       <aside className="community-sidebar" aria-label={fr.community.explore}>
         {loading || !community ? (
           <>
-            <SkeletonSidebar />
-            <SkeletonSidebar />
+            <Loader><SkeletonSidebar /><SkeletonSidebar /></Loader>
           </>
         ) : (
           <>

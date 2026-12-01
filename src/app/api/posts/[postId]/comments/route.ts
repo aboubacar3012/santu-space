@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireMembership } from "@/lib/server/auth";
+import { getSessionUserId, requireMembership } from "@/lib/server/auth";
 import { apiError, parseJson } from "@/lib/server/api-response";
 import { commentSchema } from "@/lib/server/schemas";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ postId: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ postId: string }> }) {
   try {
+    await getSessionUserId(request);
     const { postId } = await params;
     const post = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: { communityId: true } });
-    await requireMembership(post.communityId);
+    await requireMembership(post.communityId, request);
     const comments = await prisma.comment.findMany({
       where: { postId },
       orderBy: { createdAt: "asc" },
-      include: { author: true, likes: { select: { userId: true } } },
+      include: { likes: { select: { userId: true } } },
     });
     return NextResponse.json(comments);
   } catch (error) {
@@ -22,9 +23,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
 
 export async function POST(request: Request, { params }: { params: Promise<{ postId: string }> }) {
   try {
+    await getSessionUserId(request);
     const { postId } = await params;
     const post = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: { communityId: true } });
-    const { userId } = await requireMembership(post.communityId);
+    const { userId } = await requireMembership(post.communityId, request);
     const input = await parseJson(request, commentSchema);
     if (input.parentId) {
       const parent = await prisma.comment.findFirst({ where: { id: input.parentId, postId }, select: { parentId: true } });
@@ -33,7 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pos
     }
     const comment = await prisma.comment.create({
       data: { postId, authorId: userId, ...input },
-      include: { author: true, likes: true },
+      include: { likes: { select: { userId: true } } },
     });
     return NextResponse.json(comment, { status: 201 });
   } catch (error) {

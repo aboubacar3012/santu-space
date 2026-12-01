@@ -7,7 +7,7 @@ import { postSchema } from "@/lib/server/schemas";
 export async function GET(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
   try {
     const { communityId } = await params;
-    await requireMembership(communityId);
+    await requireMembership(communityId, request);
     const url = new URL(request.url);
     const categoryId = url.searchParams.get("categoryId");
     const sort = url.searchParams.get("sort") ?? "recent";
@@ -22,7 +22,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy,
       include: {
-        author: true,
         category: true,
         likes: { select: { userId: true } },
         _count: { select: { comments: true } },
@@ -38,13 +37,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
 export async function POST(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
   try {
     const { communityId } = await params;
-    const { userId } = await requireMembership(communityId);
+    const { userId } = await requireMembership(communityId, request);
     const input = await parseJson(request, postSchema);
     const category = await prisma.category.findFirst({ where: { id: input.categoryId, communityId }, select: { id: true } });
     if (!category) return NextResponse.json({ error: "Catégorie introuvable." }, { status: 422 });
     const post = await prisma.post.create({
       data: { ...input, communityId, authorId: userId },
-      include: { author: true, category: true, likes: true },
+      include: { category: true, likes: { select: { userId: true } } },
     });
     return NextResponse.json(post, { status: 201 });
   } catch (error) {

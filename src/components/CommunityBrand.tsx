@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { School } from "lucide-react";
-import { community } from "@/mocks/community";
+import { useCommunity } from "@/components/CommunityContext";
 import { fr } from "@/i18n/fr";
 
 export function CommunityBrand() {
+  const { community } = useCommunity();
   return (
     <Link href="/" className="community-brand" aria-label={community.name}>
       <span className="brand-mark">
