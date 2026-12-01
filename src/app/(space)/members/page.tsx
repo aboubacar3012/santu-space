@@ -2,11 +2,11 @@
 
 import { Search, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useCommunity } from "@/components/CommunityContext";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { fr } from "@/i18n/fr";
 import type { MemberRole } from "@/types";
-import { MemberCard } from "@/components/MemberCard";
-import { EmptyState } from "@/components/EmptyState";
+import { MemberCard } from "@/components/members/MemberCard";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { Card } from "@/components/ui/card";
 
 export default function MembersPage() {

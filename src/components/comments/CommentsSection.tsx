@@ -7,12 +7,12 @@ import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
 import type { Comment, Member } from "@/types";
 import { Card } from "@/components/ui/card";
-import { CommentForm } from "@/components/CommentForm";
-import { CommentThread } from "@/components/CommentThread";
-import { EmptyState } from "@/components/EmptyState";
-import { useToast } from "@/components/Toast";
-import { Loader } from "@/components/Loader";
-import { useCommunity } from "@/components/CommunityContext";
+import { CommentForm } from "@/components/comments/CommentForm";
+import { CommentThread } from "@/components/comments/CommentThread";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { useToast } from "@/components/shared/Toast";
+import { Loader } from "@/components/shared/Loader";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { commentDraftsSchema, useDrafts } from "@/lib/drafts";
 
 type Props = {

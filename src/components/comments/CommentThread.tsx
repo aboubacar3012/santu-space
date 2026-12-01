@@ -4,10 +4,10 @@ import { Heart, MessageCircle, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { CommentForm } from "@/components/CommentForm";
+import { CommentForm } from "@/components/comments/CommentForm";
 import { fr } from "@/i18n/fr";
 import { relativeTime, resolveAuthor } from "@/lib/utils";
-import { useToast } from "@/components/Toast";
+import { useToast } from "@/components/shared/Toast";
 import type { Author, Comment, Member } from "@/types";
 
 type CommentActions = {

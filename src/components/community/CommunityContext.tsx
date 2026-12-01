@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { queries } from "@/lib/queries";
 import { fr } from "@/i18n/fr";
 import type { Category, Community, Member } from "@/types";
-import { Loader } from "@/components/Loader";
+import { Loader } from "@/components/shared/Loader";
 import { Button } from "@/components/ui/button";
 
 type CommunityData = {

@@ -13,9 +13,9 @@ import {
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
-import { ReactionButton } from "@/components/ReactionButton";
-import { ReportDialog } from "@/components/ReportDialog";
-import { CommentsSection } from "@/components/CommentsSection";
+import { ReactionButton } from "@/components/posts/ReactionButton";
+import { ReportDialog } from "@/components/posts/ReportDialog";
+import { CommentsSection } from "@/components/comments/CommentsSection";
 import { fr } from "@/i18n/fr";
 import { relativeTime } from "@/lib/utils";
 import type { Author, Category, Member, Post } from "@/types";

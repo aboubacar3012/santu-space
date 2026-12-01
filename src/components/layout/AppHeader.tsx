@@ -4,13 +4,13 @@ import { Bell, MessageCircle } from "lucide-react";
 import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/lib/queries";
-import { Loader } from "@/components/Loader";
+import { Loader } from "@/components/shared/Loader";
 import { fr } from "@/i18n/fr";
-import { CommunityBrand } from "@/components/CommunityBrand";
-import { SearchBar } from "@/components/SearchBar";
-import { NotificationBell } from "@/components/NotificationBell";
-import { UserMenu } from "@/components/UserMenu";
-import { TabsNav } from "@/components/TabsNav";
+import { CommunityBrand } from "@/components/community/CommunityBrand";
+import { SearchBar } from "@/components/search/SearchBar";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { UserMenu } from "@/components/account/UserMenu";
+import { TabsNav } from "@/components/layout/TabsNav";
 
 export function AppHeader() {
   const notifications = useQuery({ ...queries.notifications(), refetchInterval: 30_000, refetchOnWindowFocus: true });

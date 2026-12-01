@@ -8,8 +8,8 @@ import type { Member } from "@/types";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useToast } from "@/components/Toast";
-import { useCommunity } from "@/components/CommunityContext";
+import { useToast } from "@/components/shared/Toast";
+import { useCommunity } from "@/components/community/CommunityContext";
 
 type ProfileForm = Pick<Member, "firstName" | "lastName" | "email" | "phone" | "showEmail" | "showPhone">;
 

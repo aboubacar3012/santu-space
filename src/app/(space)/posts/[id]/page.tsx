@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { PostDetail } from "@/components/PostDetail";
-import { SkeletonPost } from "@/components/Skeleton";
+import { PostDetail } from "@/components/posts/PostDetail";
+import { SkeletonPost } from "@/components/shared/Skeleton";
 
 async function PostRoute({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -6,15 +6,15 @@ import { ArrowDown, ArrowUp, BarChart3, Check, FolderKanban, LayoutDashboard, Li
 import { api } from "@/lib/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queries } from "@/lib/queries";
-import { useCommunity } from "@/components/CommunityContext";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { fr } from "@/i18n/fr";
 import type { Category } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useToast } from "@/components/Toast";
-import { EmptyState } from "@/components/EmptyState";
-import { SkeletonSidebar } from "@/components/Skeleton";
-import { Loader } from "@/components/Loader";
+import { useToast } from "@/components/shared/Toast";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { SkeletonSidebar } from "@/components/shared/Skeleton";
+import { Loader } from "@/components/shared/Loader";
 
 export default function SettingsPage() {
   const { community: initialCommunity, currentUser, updateCommunity, categories: initialCategories } = useCommunity();

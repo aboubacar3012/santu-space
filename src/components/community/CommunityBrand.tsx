@@ -1,7 +1,7 @@
 import { School } from "lucide-react";
-import { useCommunity } from "@/components/CommunityContext";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { fr } from "@/i18n/fr";
-import { useToast } from "@/components/Toast";
+import { useToast } from "@/components/shared/Toast";
 
 export function CommunityBrand() {
   const { community, communities, selectCommunity } = useCommunity();

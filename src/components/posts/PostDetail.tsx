@@ -8,17 +8,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queries, updatePostCaches } from "@/lib/queries";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
-import { useCommunity } from "@/components/CommunityContext";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { relativeTime, resolveAuthor } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
-import { ReactionButton } from "@/components/ReactionButton";
-import { CommentsSection } from "@/components/CommentsSection";
-import { ReportDialog } from "@/components/ReportDialog";
-import { EmptyState } from "@/components/EmptyState";
-import { SkeletonPost } from "@/components/Skeleton";
-import { useToast } from "@/components/Toast";
-import { Loader } from "@/components/Loader";
+import { ReactionButton } from "@/components/posts/ReactionButton";
+import { CommentsSection } from "@/components/comments/CommentsSection";
+import { ReportDialog } from "@/components/posts/ReportDialog";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { SkeletonPost } from "@/components/shared/Skeleton";
+import { useToast } from "@/components/shared/Toast";
+import { Loader } from "@/components/shared/Loader";
 
 export function PostDetail({ postId }: { postId: string }) {
   const { currentUser, members } = useCommunity();

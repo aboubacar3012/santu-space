@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { ThemeController } from "@/components/Theme";
+import { ThemeController } from "@/components/providers/Theme";
 
 export const metadata: Metadata = {
-  title: "Santu Space — Lycée Exemple de Conakry",
-  description: "La communauté scolaire pour apprendre, partager et grandir ensemble.",
+  title: "Santu Space",
+  description: "La plateforme pour apprendre, partager et grandir ensemble.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

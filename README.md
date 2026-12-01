@@ -1,8 +1,14 @@
 # Santu Space
 
 Application Next.js avec PostgreSQL, Prisma et Better Auth. Les lectures
-frontend utilisent TanStack Query ; les composants peuvent utiliser `Loader`
-pour annoncer un chargement, éventuellement avec un skeleton.
+frontend utilisent TanStack Query ; les composants peuvent utiliser
+`src/components/shared/Loader.tsx` pour annoncer un chargement,
+éventuellement avec un skeleton.
+
+Les composants de `src/components/` sont regroupés par fonctionnalité
+(`posts`, `comments`, `community`, etc.). Les composants transversaux sont
+dans `shared`, les primitives d'interface dans `ui` et les fournisseurs
+globaux dans `providers`. Les routes restent dans `src/app/`.
 
 ## Configuration locale
 

@@ -2,14 +2,14 @@
 
 import { LogOut, Moon, Settings, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useCommunity } from "@/components/CommunityContext";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { Avatar } from "@/components/ui/avatar";
 import { fr } from "@/i18n/fr";
 import { authClient } from "@/lib/auth-client";
-import { useToast } from "@/components/Toast";
+import { useToast } from "@/components/shared/Toast";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTheme } from "@/components/Theme";
+import { useTheme } from "@/components/providers/Theme";
 
 export function UserMenu() {
   const { currentUser } = useCommunity();

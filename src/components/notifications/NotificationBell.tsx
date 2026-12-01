@@ -8,11 +8,11 @@ import { queries } from "@/lib/queries";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
-import { useCommunity } from "@/components/CommunityContext";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { relativeTime } from "@/lib/utils";
 import { focusPost } from "@/lib/focus-post";
 import type { AppNotification } from "@/types";
-import { useToast } from "@/components/Toast";
+import { useToast } from "@/components/shared/Toast";
 
 const icons = { reply: MessageCircle, mention: AtSign, like: Heart };
 

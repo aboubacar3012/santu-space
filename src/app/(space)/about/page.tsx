@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, MapPin, ShieldCheck, Users } from "lucide-react";
-import { useCommunity } from "@/components/CommunityContext";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { fr } from "@/i18n/fr";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";

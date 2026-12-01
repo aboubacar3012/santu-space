@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { WifiOff } from "lucide-react";
-import { AppHeader } from "@/components/AppHeader";
-import { ToastProvider } from "@/components/Toast";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { ToastProvider } from "@/components/shared/Toast";
 import { fr } from "@/i18n/fr";
-import { CommunityProvider } from "@/components/CommunityContext";
-import { SessionActivity } from "@/components/SessionActivity";
-import { QueryProvider } from "@/components/QueryProvider";
+import { CommunityProvider } from "@/components/community/CommunityContext";
+import { SessionActivity } from "@/components/account/SessionActivity";
+import { QueryProvider } from "@/components/providers/QueryProvider";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(true);

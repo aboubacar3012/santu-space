@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { fr } from "@/i18n/fr";
 import type { Member } from "@/types";
 import { commentEditorSchema, useDrafts } from "@/lib/drafts";
-import { useToast } from "@/components/Toast";
+import { useToast } from "@/components/shared/Toast";
 
 export function CommentForm({
   user,

@@ -8,8 +8,8 @@ import { Card } from "@/components/ui/card";
 import { fr } from "@/i18n/fr";
 import type { Category, Member } from "@/types";
 import { postEditorSchema, useDrafts } from "@/lib/drafts";
-import { useCommunity } from "@/components/CommunityContext";
-import { useToast } from "@/components/Toast";
+import { useCommunity } from "@/components/community/CommunityContext";
+import { useToast } from "@/components/shared/Toast";
 
 type Draft = { title: string; content: string; categoryId: string };
 
