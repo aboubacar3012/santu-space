@@ -247,6 +247,7 @@ export const fr = {
     moveUp: "Monter",
     moveDown: "Descendre",
     navigation: "Navigation",
+    quickNavigation: "Navigation rapide",
     reactions: "réactions",
     keyboardSearch: "Recherche rapide",
   },

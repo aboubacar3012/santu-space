@@ -1,6 +1,8 @@
 "use client";
 
-import { Bell, MessageCircle } from "lucide-react";
+import { Bell, Home, MessageCircle } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/lib/queries";
@@ -12,6 +14,22 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { UserMenu } from "@/components/account/UserMenu";
 import { TabsNav } from "@/components/layout/TabsNav";
 
+function MobileHomeLink() {
+  const pathname = usePathname();
+  const active = pathname === "/" || pathname.startsWith("/posts");
+
+  return (
+    <Link
+      href="/"
+      className="icon-button mobile-home"
+      aria-label={fr.community.tabs.community}
+      aria-current={active ? "page" : undefined}
+    >
+      <Home size={21} aria-hidden="true" />
+    </Link>
+  );
+}
+
 export function AppHeader() {
   const notifications = useQuery({ ...queries.notifications(), refetchInterval: 30_000, refetchOnWindowFocus: true });
 
@@ -20,12 +38,13 @@ export function AppHeader() {
       <div className="header-main">
         <CommunityBrand />
         <SearchBar />
-        <div className="header-actions">
+        <nav className="header-actions" aria-label={fr.common.quickNavigation}>
+          <Suspense fallback={null}><MobileHomeLink /></Suspense>
           <button
             type="button"
             className="icon-button messages-disabled"
             disabled
-            aria-label={fr.messages}
+            aria-label={`${fr.messages} — ${fr.community.soon}`}
           >
             <MessageCircle size={20} />
             <span>{fr.community.soon}</span>
@@ -40,7 +59,7 @@ export function AppHeader() {
             </Loader>
           )}
           <UserMenu />
-        </div>
+        </nav>
       </div>
       <div className="header-tabs">
         <Suspense
