@@ -67,7 +67,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     const nav = navRef.current;
-    if (!nav || !window.matchMedia("(max-width: 600px)").matches) return;
+    if (!nav || !window.matchMedia("(max-width: 820px)").matches) return;
     const active = nav.querySelector<HTMLElement>('[aria-current="location"]');
     if (!active) return;
     const bounds = nav.getBoundingClientRect();
@@ -282,7 +282,7 @@ export default function SettingsPage() {
               </div>
             </Card>
           </section> : null}
-          {section === "admin-members" ? <AdminManagement currentUserId={currentUser.id} section="members" /> : null}
+          {section === "admin-members" ? <AdminManagement currentUserId={currentUser.id} /> : null}
           {section === "admin-general" ? <Card id="admin-general" className="settings-card linkup-card">
             <div className="settings-card-heading">
               <span>
@@ -417,8 +417,7 @@ export default function SettingsPage() {
               </Button>
             </div>
           </Card> : null}
-          {section === "admin-reports" ? <>
-          <Card id="admin-reports" className="reports-card linkup-card">
+          {section === "admin-reports" ? <Card id="admin-reports" className="reports-card linkup-card">
             <div className="settings-card-heading">
               <span>
                 <BarChart3 size={18} />
@@ -464,9 +463,7 @@ export default function SettingsPage() {
             ) : (
               <p className="report-empty">{fr.settings.noReports}</p>
             )}
-          </Card>
-          <AdminManagement currentUserId={currentUser.id} section="content" />
-          </> : null}
+          </Card> : null}
         </div>
       </div>
     </section>

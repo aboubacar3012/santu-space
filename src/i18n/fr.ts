@@ -105,6 +105,8 @@ export const fr = {
   },
   messages: "Messages",
   search: {
+    open: "Ouvrir la recherche",
+    close: "Fermer la recherche",
     results: "Résultats de recherche",
     post: "Publication",
     comment: "Commentaire",

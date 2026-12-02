@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { queries } from "@/lib/queries";
 import { fr } from "@/i18n/fr";
-import type { AdminComment, AdminMember, AdminPage, AdminPost } from "@/types";
+import type { AdminMember, AdminPage } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Loader } from "@/components/shared/Loader";
@@ -39,16 +38,12 @@ function AdminList<T>({ id, title, page, setPage, query, empty, renderItem }: {
   );
 }
 
-export function AdminManagement({ currentUserId, section }: { currentUserId: string; section: "members" | "content" }) {
+export function AdminManagement({ currentUserId }: { currentUserId: string }) {
   const [memberPage, setMemberPage] = useState(1);
-  const [postPage, setPostPage] = useState(1);
-  const [commentPage, setCommentPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const client = useQueryClient();
   const { showToast } = useToast();
-  const members = useQuery({ ...queries.adminMembers(memberPage), enabled: section === "members", refetchInterval: 30_000 });
-  const posts = useQuery({ ...queries.adminPosts(postPage), enabled: section === "content" });
-  const comments = useQuery({ ...queries.adminComments(commentPage), enabled: section === "content" });
+  const members = useQuery({ ...queries.adminMembers(memberPage), refetchInterval: 30_000 });
 
   async function mutate(action: () => Promise<void>, keys: string[][], message: string) {
     setBusy(true);
@@ -64,8 +59,6 @@ export function AdminManagement({ currentUserId, section }: { currentUserId: str
   }
 
   const memberKeys = [["admin", "members"], ["community"], ["communities"]];
-  const postKeys = [["admin", "posts"], ["admin", "comments"], ["posts"], ["post"], ["comments"], ["community"], ["reports"]];
-  const commentKeys = [["admin", "comments"], ["admin", "posts"], ["comments"], ["posts"], ["post"], ["reports"]];
 
   function member(item: AdminMember) {
     const name = `${item.user.firstName} ${item.user.lastName}`.trim();
@@ -107,49 +100,10 @@ export function AdminManagement({ currentUserId, section }: { currentUserId: str
     );
   }
 
-  function post(item: AdminPost) {
-    return (
-      <li key={item.id} className="admin-list-row">
-        <div className="admin-list-copy">
-          <Link href={`/posts/${item.id}`}><strong>{item.title}</strong></Link>
-          <small>{item.author.firstName} {item.author.lastName} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(item.createdAt))}</small>
-          {!item._count.reports ? <small>{fr.admin.reportRequired}</small> : null}
-        </div>
-        <Button variant="danger" disabled={busy || !item._count.reports} aria-label={`${fr.actions.delete} : ${item.title}`} onClick={() => {
-          if (window.confirm(fr.admin.confirmPost)) void mutate(() => api.deletePost(item.id), postKeys, fr.admin.deleted);
-        }}>{fr.actions.delete}</Button>
-      </li>
-    );
-  }
-
-  function comment(item: AdminComment) {
-    return (
-      <li key={item.id} className="admin-list-row">
-        <div className="admin-list-copy">
-          <Link href={`/posts/${item.postId}#comment-${item.id}`} className="admin-comment-content">{item.content}</Link>
-          <small>{item.author.firstName} {item.author.lastName} · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(item.createdAt))}</small>
-          {!item._count.reports ? <small>{fr.admin.reportRequired}</small> : null}
-        </div>
-        <Button variant="danger" disabled={busy || !item._count.reports} aria-label={`${fr.actions.delete} : ${item.author.firstName} ${item.author.lastName}`} onClick={() => {
-          if (window.confirm(fr.admin.confirmComment)) void mutate(() => api.deleteComment(item.id), commentKeys, fr.admin.deleted);
-        }}>{fr.actions.delete}</Button>
-      </li>
-    );
-  }
-
   return (
     <>
-      {section === "members" ? (
-        <>
-          <AdminList id="admin-members" title={fr.admin.members} page={memberPage} setPage={setMemberPage} query={members} empty={fr.admin.noMembers} renderItem={member} />
-          <InviteMembers />
-        </>
-      ) : (
-        <>
-          <AdminList id="admin-posts" title={fr.admin.posts} page={postPage} setPage={setPostPage} query={posts} empty={fr.admin.noPosts} renderItem={post} />
-          <AdminList id="admin-comments" title={fr.admin.comments} page={commentPage} setPage={setCommentPage} query={comments} empty={fr.admin.noComments} renderItem={comment} />
-        </>
-      )}
+      <AdminList id="admin-members" title={fr.admin.members} page={memberPage} setPage={setMemberPage} query={members} empty={fr.admin.noMembers} renderItem={member} />
+      <InviteMembers />
     </>
   );
 }

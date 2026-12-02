@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +11,13 @@ export function SearchBar() {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (expanded) inputRef.current?.focus();
+  }, [expanded]);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -20,13 +26,19 @@ export function SearchBar() {
     const handler = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setExpanded(true);
         inputRef.current?.focus();
         setOpen(true);
-      } else if (event.key === "Escape") setOpen(false);
+      } else if (event.key === "Escape") {
+        setOpen(false);
+        setExpanded(false);
+        if (expanded && wrapperRef.current?.contains(document.activeElement) &&
+            toggleRef.current?.getClientRects().length) toggleRef.current.focus();
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [expanded]);
   const results = useQuery({
     queryKey: ["search", debounced],
     queryFn: () => api.search(debounced),
@@ -35,13 +47,24 @@ export function SearchBar() {
   const visible = open && query.trim().length >= 2;
   const data = debounced === query.trim() ? results.data : undefined;
   return (
-    <div className="search-wrapper" onBlur={(event) => {
+    <div ref={wrapperRef} className={`search-wrapper${expanded ? " search-expanded" : ""}`} onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}>
+      <button
+        ref={toggleRef}
+        type="button"
+        className="icon-button search-toggle"
+        aria-label={expanded ? fr.search.close : fr.search.open}
+        aria-expanded={expanded}
+        aria-controls="global-search"
+        onClick={() => setExpanded((value) => !value)}
+      >
+        {expanded ? <X size={20} aria-hidden="true" /> : <Search size={20} aria-hidden="true" />}
+      </button>
       <label className="search-bar">
         <Search size={18} aria-hidden="true" />
         <span className="sr-only">{fr.community.search}</span>
-        <input ref={inputRef} type="search" maxLength={100} value={query} onFocus={() => setOpen(true)}
+        <input id="global-search" ref={inputRef} type="search" maxLength={100} value={query} onFocus={() => setOpen(true)}
           onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
           placeholder={fr.community.search} aria-controls={visible ? "global-search-results" : undefined} />
         <kbd aria-label={fr.common.keyboardSearch}>⌘ / Ctrl K</kbd>

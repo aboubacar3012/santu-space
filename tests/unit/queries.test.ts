@@ -7,6 +7,7 @@ import { AdminManagement } from "../../src/components/admin/AdminManagement";
 import { Loader } from "../../src/components/shared/Loader";
 import { Upcoming } from "../../src/components/shared/Upcoming";
 import { CommentThread } from "../../src/components/comments/CommentThread";
+import { SearchBar } from "../../src/components/search/SearchBar";
 import { fr } from "../../src/i18n/fr";
 import { queries, updatePostCaches } from "../../src/lib/queries";
 import { resolveAuthor } from "../../src/lib/utils";
@@ -69,20 +70,25 @@ test("le loader annonce le chargement avec ou sans skeleton", () => {
   assert.match(skeleton, /class="sr-only">Chargement/);
 });
 
-test("les outils administrateur affichent seulement la section demandée", () => {
+test("la recherche mobile annonce son état et son champ associé", () => {
   const client = new QueryClient();
-  const render = (section: "members" | "content") => renderToStaticMarkup(
-    createElement(QueryClientProvider, { client },
-      createElement(AdminManagement, { currentUserId: "user", section })),
+  const html = renderToStaticMarkup(
+    createElement(QueryClientProvider, { client }, createElement(SearchBar)),
   );
-  const members = render("members");
+  assert.match(html, /aria-label="Ouvrir la recherche"/);
+  assert.match(html, /aria-expanded="false" aria-controls="global-search"/);
+  assert.match(html, /id="global-search"/);
+});
+
+test("les outils des membres ne comprennent pas les listes de publications et commentaires", () => {
+  const client = new QueryClient();
+  const members = renderToStaticMarkup(
+    createElement(QueryClientProvider, { client },
+      createElement(AdminManagement, { currentUserId: "user" })),
+  );
   assert.match(members, /Demandes et membres/);
   assert.match(members, /Inviter des membres de Santu Space/);
   assert.doesNotMatch(members, /<h2>Publications<\/h2>|<h2>Commentaires<\/h2>/);
-  const content = render("content");
-  assert.match(content, /<h2>Publications<\/h2>/);
-  assert.match(content, /<h2>Commentaires<\/h2>/);
-  assert.doesNotMatch(content, /Demandes et membres|Inviter des membres de Santu Space/);
 });
 
 test("les fonctionnalités à venir sont masquées en production", (t) => {
