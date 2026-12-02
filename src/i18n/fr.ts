@@ -373,8 +373,6 @@ export const fr = {
     moveCategoryPosts: "Déplacer les publications vers",
     deleteEmptyCategory: "Supprimer uniquement si la catégorie est vide",
     reportResolved: "Signalement traité.",
-    bannerHint: "Utilisez une image horizontale légère (JPG ou PNG, 1 Mo max).",
-    chooseBanner: "Choisir une bannière",
     noPostsInCategory: "Cette catégorie ne contient aucune publication.",
     dashboard: "Vue d'ensemble",
     overview: "Vue d'ensemble",
