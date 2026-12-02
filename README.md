@@ -137,6 +137,10 @@ uniquement en production.
 
 Les tests unitaires sont dans `tests/unit/` et les tests d'intégration dans
 `tests/integration/`. `npm test` exécute uniquement les tests unitaires.
+Ils couvrent notamment les validations, les erreurs API, les brouillons, les
+logos, la reprise des créations et certains droits de modération. Ils utilisent
+des simulations et ne remplacent pas les tests d'intégration ni les vérifications
+dans un navigateur.
 
 ```bash
 npm run lint

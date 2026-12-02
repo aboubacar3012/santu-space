@@ -117,3 +117,63 @@ test("les invitations ciblent la communauté sélectionnée et les réponses le 
     { path: "/api/invitations/invitation-1", method: "PATCH", body: JSON.stringify({ action: "accept" }) },
   ]);
 });
+
+test("les erreurs serveur sont explicites et seule une réponse 401 signale une session expirée", async (t) => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const window = new EventTarget();
+  Object.defineProperty(globalThis, "window", { value: window, configurable: true });
+  t.after(() => {
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  let unauthorized = 0;
+  window.addEventListener("santu:unauthorized", () => { unauthorized++; });
+  const responses = [
+    Response.json({ error: "Accès refusé" }, { status: 403 }),
+    new Response("non JSON", { status: 500 }),
+    Response.json({ error: "Session expirée" }, { status: 401 }),
+  ];
+  t.mock.method(globalThis, "fetch", async () => {
+    const response = responses.shift();
+    assert.ok(response);
+    return response;
+  });
+  await assert.rejects(api.getCommunities(), { message: "Accès refusé" });
+  await assert.rejects(api.getCommunities(), { message: "Erreur serveur (500)." });
+  assert.equal(unauthorized, 0);
+  await assert.rejects(api.getCommunities(), { message: "Session expirée" });
+  assert.equal(unauthorized, 1);
+});
+
+test("les commentaires transmettent leur clé de reprise et les identifiants sont encodés", async (t) => {
+  const calls: { path: string; init?: RequestInit }[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push({ path: String(input), init });
+    if (init?.method === "DELETE") return new Response(null, { status: 204 });
+    return Response.json({
+      id: "c1", postId: "p/1", authorId: "u", content: "Bonjour",
+      parentId: "c/0", createdAt: "2026-01-01", likes: [{ userId: "u" }, { userId: "v" }],
+    });
+  });
+  const comment = await api.createComment("p/1", "Bonjour", "c/0", "cle-de-reprise");
+  assert.equal(comment.likes, 2);
+  assert.equal(calls[0].path, "/api/posts/p%2F1/comments");
+  assert.equal(calls[0].init?.body, JSON.stringify({ content: "Bonjour", parentId: "c/0" }));
+  assert.deepEqual(calls[0].init?.headers, { "Content-Type": "application/json", "Idempotency-Key": "cle-de-reprise" });
+  assert.equal(await api.deleteComment("c/1"), undefined);
+  assert.equal(calls[1].path, "/api/comments/c%2F1");
+  assert.equal(calls[1].init?.method, "DELETE");
+});
+
+test("l'absence de communauté configurée est signalée avant tout appel réseau", async (t) => {
+  const previous = process.env.NEXT_PUBLIC_COMMUNITY_ID;
+  delete process.env.NEXT_PUBLIC_COMMUNITY_ID;
+  t.after(() => {
+    if (previous !== undefined) process.env.NEXT_PUBLIC_COMMUNITY_ID = previous;
+  });
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Appel réseau inattendu");
+  });
+  await assert.rejects(api.getCommunity(), { message: "NEXT_PUBLIC_COMMUNITY_ID n'est pas configuré." });
+  assert.equal(fetch.mock.callCount(), 0);
+});
