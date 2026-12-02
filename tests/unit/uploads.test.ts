@@ -38,6 +38,9 @@ test("règles : types, tailles et signatures", () => {
   assert.equal(checkUpload("community-logo", "image/png", 1024 * 1024 + 1), "size");
   assert.equal(maxUploadBytes("post-attachment", "application/pdf"), 10 * 1024 * 1024);
   assert.equal(maxUploadBytes("post-attachment", "text/html"), 0);
+  assert.equal(checkUpload("user-avatar", "image/png", 2 * 1024 * 1024), null);
+  assert.equal(checkUpload("user-avatar", "image/png", 2 * 1024 * 1024 + 1), "size");
+  assert.equal(checkUpload("user-avatar", "application/pdf", 10), "type");
   assert.equal(typeFromExtension("jpg"), "image/jpeg");
   assert.equal(typeFromExtension("exe"), null);
   assert.ok(matchesSignature("image/png", Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10, 0)));

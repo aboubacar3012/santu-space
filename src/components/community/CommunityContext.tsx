@@ -20,7 +20,7 @@ type CommunityData = {
   communities: { id: string; name: string }[];
   selectCommunity: (id: string) => void;
   updateCurrentUser: (member: Member) => void;
-  updateCommunity: (community: Partial<Pick<Community, "name" | "description" | "logoUpdatedAt">>) => void;
+  updateCommunity: (community: Partial<Pick<Community, "name" | "description" | "logoUpdatedAt" | "bannerUpdatedAt">>) => void;
 };
 
 const Context = createContext<CommunityData | null>(null);

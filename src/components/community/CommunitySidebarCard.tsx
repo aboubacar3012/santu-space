@@ -3,14 +3,15 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { fr } from "@/i18n/fr";
 import type { Community, Member } from "@/types";
+import { CommunityBanner } from "@/components/community/CommunityBanner";
 import { CommunityLogo } from "@/components/community/CommunityLogo";
 
 export function CommunitySidebarCard({ community, user }: { community: Community; user: Member }) {
   return (
     <Card className="community-sidebar-card">
-      <div className="community-banner">
+      <CommunityBanner community={community} className="community-banner">
         <span>{community.bannerLabel}</span>
-      </div>
+      </CommunityBanner>
       <div className="sidebar-body">
         <CommunityLogo community={community} className="community-mini-logo" />
         <h2>{community.name}</h2>

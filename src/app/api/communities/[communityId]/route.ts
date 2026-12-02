@@ -31,6 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
       memberships: undefined,
       logo: undefined,
       logoKey: undefined,
+      bannerKey: undefined,
       logoUpdatedAt: (community.logoKey ? community.logoUpdatedAt : community.logo?.updatedAt) ?? null,
       members: community.memberships.map(({ role, joinedAt, user }) => ({
         ...memberDto(user),

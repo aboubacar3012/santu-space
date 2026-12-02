@@ -8,6 +8,7 @@ import type { Member } from "@/types";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SecureUpload } from "@/components/shared/SecureUpload";
 import { useToast } from "@/components/shared/Toast";
 import { useCommunity } from "@/components/community/CommunityContext";
 
@@ -29,6 +30,26 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const { showToast } = useToast();
+
+  async function savePhoto(file: { key: string }) {
+    try {
+      const { avatarUrl } = await api.updateAvatar(file.key);
+      updateCurrentUser({ ...profile, avatarUrl });
+      showToast(fr.profile.photoSaved);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : fr.state.error);
+    }
+  }
+
+  async function removePhoto() {
+    try {
+      await api.removeAvatar();
+      updateCurrentUser({ ...profile, avatarUrl: undefined });
+      showToast(fr.profile.photoRemoved);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : fr.state.error);
+    }
+  }
 
   function update<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -89,6 +110,19 @@ export default function ProfilePage() {
                 <div>
                   <h2>{fr.profile.identity}</h2>
                   <p>{fr.profile.identityHint}</p>
+                </div>
+              </div>
+              <div className="profile-avatar-upload">
+                <Avatar member={publicPreview} size="xl" />
+                <div>
+                  <strong>{fr.profile.photo}</strong>
+                  <p>{fr.profile.photoHint}</p>
+                  <div className="profile-avatar-actions">
+                    <SecureUpload kind="user-avatar" label={fr.profile.changePhoto} onUploaded={savePhoto} />
+                    {profile.avatarUrl ? (
+                      <Button variant="ghost" onClick={() => void removePhoto()}>{fr.profile.removePhoto}</Button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
               <div className="profile-fields two-columns">

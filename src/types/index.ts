@@ -13,12 +13,13 @@ export type Member = {
   joinedAt: string;
   initials: string;
   color: string;
+  avatarUrl?: string;
   online: boolean;
   posts: number;
   bio: string;
 };
 
-export type Author = Pick<Member, "id" | "name" | "initials" | "color" | "online"> & {
+export type Author = Pick<Member, "id" | "name" | "initials" | "color" | "online"> & { avatarUrl?: string } & {
   role?: MemberRole;
 };
 
@@ -37,6 +38,7 @@ export type Community = {
   city: string;
   bannerLabel: string;
   logoUpdatedAt?: string | null;
+  bannerUpdatedAt?: string | null;
   rules: string[];
   memberCount: number;
   onlineCount: number;

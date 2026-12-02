@@ -148,6 +148,14 @@ export const api = {
     remote<Community>(communityPath(), { method: "PATCH", body: JSON.stringify(input) }),
   createUpload: async (input: { kind: UploadKind; type: string; size: number }) =>
     remote<{ url: string; fields: Record<string, string>; key: string }>(`${communityPath()}/uploads`, { method: "POST", body: JSON.stringify(input) }),
+  updateAvatar: async (key: string) =>
+    remote<{ avatarUrl: string }>(`/api/profile/avatar?${communityQuery()}`, { method: "PUT", body: JSON.stringify({ key }) }),
+  removeAvatar: async () =>
+    remote<{ avatarUrl: null }>(`/api/profile/avatar?${communityQuery()}`, { method: "DELETE" }),
+  updateCommunityBanner: async (key: string) =>
+    remote<{ bannerUpdatedAt: string }>(`${communityPath()}/banner`, { method: "PUT", body: JSON.stringify({ key }) }),
+  removeCommunityBanner: async () =>
+    remote<{ bannerUpdatedAt: null }>(`${communityPath()}/banner`, { method: "DELETE" }),
   updateCommunityLogo: async (key: string) =>
     remote<{ logoUpdatedAt: string }>(`${communityPath()}/logo`, { method: "PUT", body: JSON.stringify({ key }) }),
   createInvitationLink: async () =>

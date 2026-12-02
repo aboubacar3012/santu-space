@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ApiError, getSessionUserId, requireMembership } from "@/lib/server/auth";
 import { apiError, parseJson } from "@/lib/server/api-response";
 import { profileSchema } from "@/lib/server/schemas";
+import { avatarUrl } from "@/lib/server/serializers";
 import { prisma } from "@/lib/prisma";
 
 function profileSelect(communityId: string) {
@@ -14,6 +15,8 @@ function profileSelect(communityId: string) {
   showEmail: true,
   showPhone: true,
   avatarColor: true,
+  avatarKey: true,
+  avatarUpdatedAt: true,
   bio: true,
   createdAt: true,
   memberships: {
@@ -41,6 +44,8 @@ function profileDto(user: {
   showEmail: boolean;
   showPhone: boolean;
   avatarColor: string;
+  avatarKey: string | null;
+  avatarUpdatedAt: Date | null;
   bio: string | null;
   createdAt: Date;
   isActive: boolean;
@@ -59,6 +64,7 @@ function profileDto(user: {
     showPhone: user.showPhone,
     initials: `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase(),
     color: user.avatarColor,
+    avatarUrl: avatarUrl(user),
     bio: user.bio ?? "",
     role: membership?.role.toLowerCase() ?? "member",
     joinedAt: membership?.joinedAt ?? user.createdAt,

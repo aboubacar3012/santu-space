@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
 import { Upcoming } from "@/components/shared/Upcoming";
 import { AdminManagement } from "@/components/admin/AdminManagement";
+import { CommunityBannerField } from "@/components/admin/CommunityBannerField";
 import { CommunityIdentity } from "@/components/admin/CommunityIdentity";
 import { InvitationLink } from "@/components/admin/InvitationLink";
 
@@ -324,17 +325,7 @@ export default function SettingsPage() {
                 />
                 <small id="community-description-count">{description.length} / 1000</small>
               </div>
-              <Upcoming>
-                <div>
-                  <span className="field-label">{fr.settings.banner}</span>
-                  <div className="banner-uploader">
-                    <span>{initialCommunity.bannerLabel}</span>
-                    <Button variant="secondary" disabled>
-                      {fr.community.soon}
-                    </Button>
-                  </div>
-                </div>
-              </Upcoming>
+              <CommunityBannerField />
               <Button type="submit" disabled={saving}>
                 <Save size={16} />
                 {saving ? fr.post.sending : fr.actions.save}

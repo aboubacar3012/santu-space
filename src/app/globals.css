@@ -3702,3 +3702,54 @@ summary::-webkit-details-marker {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.profile-avatar-upload {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.profile-avatar-upload > div {
+  min-width: 0;
+}
+.profile-avatar-upload p {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.profile-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.community-banner,
+.banner-uploader {
+  position: relative;
+  overflow: hidden;
+}
+.community-banner-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.community-banner-image ~ *,
+.about-hero-art:has(.community-banner-image)::before {
+  display: none;
+}
+.community-banner-field {
+  display: grid;
+  gap: 8px;
+}
+.community-banner-field .banner-uploader {
+  min-height: 0;
+  aspect-ratio: 3 / 1;
+}

@@ -9,7 +9,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ com
   try {
     const { communityId } = await params;
     const input = await parseJson(request, uploadRequestSchema);
-    const roles = input.kind === "community-logo"
+    const roles = input.kind === "community-logo" || input.kind === "community-banner"
       ? [MembershipRole.ADMIN]
       : [MembershipRole.ADMIN, MembershipRole.MODERATOR, MembershipRole.MEMBER];
     const { userId } = await requireMembership(communityId, request, roles);

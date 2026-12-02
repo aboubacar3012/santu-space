@@ -1,5 +1,5 @@
 export type UploadBucket = "image" | "document";
-export type UploadKind = "community-logo" | "post-attachment";
+export type UploadKind = "community-logo" | "post-attachment" | "user-avatar" | "community-banner";
 
 const MiB = 1024 * 1024;
 const officeTypes = {
@@ -20,6 +20,14 @@ export const uploadKinds: Record<UploadKind, { types: string[]; maxBytes: Record
   "community-logo": {
     types: ["image/png", "image/jpeg", "image/webp"],
     maxBytes: { image: 1 * MiB, document: 0 },
+  },
+  "community-banner": {
+    types: ["image/png", "image/jpeg", "image/webp"],
+    maxBytes: { image: 3 * MiB, document: 0 },
+  },
+  "user-avatar": {
+    types: ["image/png", "image/jpeg", "image/webp"],
+    maxBytes: { image: 2 * MiB, document: 0 },
   },
   "post-attachment": {
     types: Object.keys(fileTypes),

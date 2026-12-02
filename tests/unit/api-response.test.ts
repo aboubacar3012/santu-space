@@ -39,6 +39,7 @@ test("masque les coordonnées privées dans les profils publics", () => {
   const user = {
     id: "1", firstName: "Awa", lastName: "Diallo", email: "private@example.test",
     phone: "123", showEmail: false, showPhone: false, avatarColor: "lagon", bio: null,
+    avatarKey: null, avatarUpdatedAt: null,
   };
   const hidden = memberDto(user);
   assert.equal(hidden.email, undefined);
@@ -46,6 +47,9 @@ test("masque les coordonnées privées dans les profils publics", () => {
   const visible = memberDto({ ...user, showEmail: true, showPhone: true });
   assert.equal(visible.email, user.email);
   assert.equal(visible.phone, user.phone);
+  assert.equal(hidden.avatarUrl, undefined);
+  const photo = memberDto({ ...user, avatarKey: "k.png", avatarUpdatedAt: new Date(5) });
+  assert.equal(photo.avatarUrl, "/api/users/1/avatar?v=5");
 });
 
 test("refuse les catégories étrangères ou répétées", () => {

@@ -5,6 +5,7 @@ import { useCommunity } from "@/components/community/CommunityContext";
 import { fr } from "@/i18n/fr";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
+import { CommunityBanner } from "@/components/community/CommunityBanner";
 import { CommunityLogo } from "@/components/community/CommunityLogo";
 
 export default function AboutPage() {
@@ -13,11 +14,11 @@ export default function AboutPage() {
   return (
     <section className="about-page">
       <div className="about-hero">
-        <div className="about-hero-art">
+        <CommunityBanner community={community} className="about-hero-art">
           <span>{community.bannerLabel}</span>
           <i />
           <i />
-        </div>
+        </CommunityBanner>
         <div className="about-hero-content">
           <CommunityLogo community={community} className="about-community-logo" />
           <p className="eyebrow">{fr.about.description}</p>

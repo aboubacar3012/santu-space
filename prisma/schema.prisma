@@ -56,6 +56,8 @@ model User {
   image       String?
   phone       String?
   avatarColor String   @default("lagon") @map("avatar_color")
+  avatarKey   String?  @map("avatar_key")
+  avatarUpdatedAt DateTime? @map("avatar_updated_at")
   bio         String?
   showEmail   Boolean  @default(false) @map("show_email")
   showPhone   Boolean  @default(false) @map("show_phone")
@@ -165,6 +167,8 @@ model Community {
   description String
   city        String
   bannerUrl   String?  @map("banner_url")
+  bannerKey   String?  @map("banner_key")
+  bannerUpdatedAt DateTime? @map("banner_updated_at")
   bannerLabel String   @default("") @map("banner_label")
   logoKey     String?  @map("logo_key")
   logoUpdatedAt DateTime? @map("logo_updated_at")
