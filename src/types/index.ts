@@ -36,6 +36,7 @@ export type Community = {
   description: string;
   city: string;
   bannerLabel: string;
+  logoUpdatedAt?: string | null;
   rules: string[];
   memberCount: number;
   onlineCount: number;

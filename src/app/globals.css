@@ -944,11 +944,13 @@ summary::-webkit-details-marker {
 }
 .post-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .post-card {
   scroll-margin-top: 150px;
   position: relative;
+  min-width: 0;
   overflow: visible;
   padding: 18px 20px 12px;
   transition:
@@ -1050,6 +1052,7 @@ summary::-webkit-details-marker {
 }
 .post-content p {
   display: -webkit-box;
+  -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   margin: 0;
   overflow: hidden;
@@ -2356,6 +2359,102 @@ summary::-webkit-details-marker {
 .settings-form > .button {
   justify-self: end;
 }
+.community-settings-form {
+  gap: 20px;
+}
+.community-logo {
+  overflow: hidden;
+}
+.community-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.community-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.community-settings-logo {
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  background: var(--avatar-bg);
+  color: var(--brand-strong);
+  font-weight: 800;
+}
+.community-identity > div {
+  min-width: 0;
+}
+.community-identity p,
+.invitation-link-settings p,
+.invitation-link-settings small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.community-identity p {
+  margin: 4px 0 10px;
+}
+.invitation-link-settings {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.invitation-link-settings h3,
+.invitation-link-settings p {
+  margin: 0;
+}
+.invitation-link-settings h3 {
+  font-size: 15px;
+}
+.invitation-link-settings label {
+  font-size: 12px;
+  font-weight: 750;
+}
+.invitation-link-controls {
+  display: flex;
+  gap: 8px;
+}
+.invitation-link-controls input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.invitation-link-settings > .button {
+  justify-self: start;
+  margin-top: 4px;
+}
+.community-settings-field {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.community-settings-field > label {
+  color: var(--ink);
+  font-size: 13px;
+}
+.community-settings-field input:not(.sr-only),
+.community-settings-field textarea {
+  background: var(--surface);
+}
+.community-settings-field small {
+  margin: 0;
+  text-align: right;
+  font-weight: 400;
+}
 .category-manager {
   display: grid;
   gap: 8px;
@@ -2994,6 +3093,9 @@ summary::-webkit-details-marker {
   }
 }
 @media (max-width: 600px) {
+  body {
+    font-size: 14px;
+  }
   .app-header {
     backdrop-filter: none;
   }
@@ -3151,7 +3253,7 @@ summary::-webkit-details-marker {
     border: 0;
     padding: 8px 0;
     background: transparent;
-    font-size: 15px;
+    font-size: 14px;
   }
   .composer-prompt > svg {
     display: none;
@@ -3202,15 +3304,27 @@ summary::-webkit-details-marker {
     padding: 10px 0 8px;
   }
   .post-content h2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     margin-bottom: 6px;
-    font-size: 16px;
+    font-size: 15px;
   }
   .post-content p {
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 13px;
+    line-height: 1.55;
   }
   .post-header {
     align-items: flex-start;
+  }
+  .post-author strong,
+  .post-author span,
+  .post-category {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .post-category {
     margin-top: 3px;
@@ -3258,11 +3372,14 @@ summary::-webkit-details-marker {
     padding: 18px 16px;
   }
   .post-detail-card h1 {
-    font-size: 23px;
+    font-size: 21px;
   }
   .post-full-content {
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.7;
+  }
+  .comments-heading h2 {
+    font-size: 17px;
   }
   .comment-form {
     gap: 8px;
@@ -3296,7 +3413,7 @@ summary::-webkit-details-marker {
     height: 46px;
   }
   .standard-page-heading h1 {
-    font-size: 23px;
+    font-size: 20px;
   }
   .heading-count {
     display: none;
@@ -3312,14 +3429,19 @@ summary::-webkit-details-marker {
     padding: 10px 14px;
   }
   .member-row-main strong {
-    white-space: normal;
-    overflow-wrap: anywhere;
+    font-size: 13px;
   }
   .about-hero-art {
     min-height: 140px;
   }
   .about-hero-content {
     padding: 40px 20px 22px;
+  }
+  .about-hero-content h1 {
+    font-size: 21px;
+  }
+  .about-card .large-copy {
+    font-size: 14px;
   }
   .about-grid,
   .settings-grid {
@@ -3368,7 +3490,7 @@ summary::-webkit-details-marker {
   }
   .settings-page > .standard-page-heading h1 {
     margin: 0;
-    font-size: 21px;
+    font-size: 20px;
   }
   .admin-nav {
     position: static;
@@ -3423,6 +3545,13 @@ summary::-webkit-details-marker {
   .settings-form > .button {
     width: 100%;
   }
+  .community-settings-logo {
+    width: 72px;
+    height: 72px;
+  }
+  .invitation-link-controls {
+    flex-direction: column;
+  }
   .admin-list-row {
     gap: 8px;
   }
@@ -3476,7 +3605,10 @@ summary::-webkit-details-marker {
     padding: 22px 18px;
   }
   .auth-card h1 {
-    font-size: 23px;
+    font-size: 20px;
+  }
+  .dialog-panel h2 {
+    font-size: 19px;
   }
 }
 @media (max-width: 400px) {

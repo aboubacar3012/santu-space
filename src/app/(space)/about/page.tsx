@@ -5,6 +5,7 @@ import { useCommunity } from "@/components/community/CommunityContext";
 import { fr } from "@/i18n/fr";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
+import { CommunityLogo } from "@/components/community/CommunityLogo";
 
 export default function AboutPage() {
   const { community, members } = useCommunity();
@@ -18,7 +19,7 @@ export default function AboutPage() {
           <i />
         </div>
         <div className="about-hero-content">
-          <div className="about-community-logo">{community.shortName}</div>
+          <CommunityLogo community={community} className="about-community-logo" />
           <p className="eyebrow">{fr.about.description}</p>
           <h1>{community.name}</h1>
           <p>

@@ -12,7 +12,7 @@ export function MemberCard({ member }: { member: Member }) {
     <li className="member-row" id={`member-${member.id}`}>
       <Avatar member={member} size="md" />
       <div className="member-row-main">
-        <strong>{member.name}</strong>
+        <strong title={member.name}>{member.name}</strong>
         <small>
           {fr.members.joined} {formatDate(member.joinedAt)}
         </small>

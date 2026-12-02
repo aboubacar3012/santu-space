@@ -16,6 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
       where: { id: communityId },
       include: {
         categories: { orderBy: { order: "asc" } },
+        logo: { select: { updatedAt: true } },
         memberships: {
           include: { user: { include: {
             _count: { select: { posts: { where: { communityId } } } },
@@ -28,6 +29,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
     return NextResponse.json({
       ...community,
       memberships: undefined,
+      logo: undefined,
+      logoUpdatedAt: community.logo?.updatedAt ?? null,
       members: community.memberships.map(({ role, joinedAt, user }) => ({
         ...memberDto(user),
         role: role.toLowerCase(),

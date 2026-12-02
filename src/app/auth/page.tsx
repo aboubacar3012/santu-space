@@ -35,7 +35,8 @@ export default function AuthPage() {
         setError(signup ? fr.auth.signUpError : fr.auth.signInError);
         return;
       }
-      router.replace("/");
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      router.replace(returnTo && /^\/invite\/[A-Za-z0-9_-]{43}$/.test(returnTo) ? returnTo : "/");
       router.refresh();
     } catch {
       setError(signup ? fr.auth.signUpError : fr.auth.signInError);

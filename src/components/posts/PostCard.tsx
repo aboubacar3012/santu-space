@@ -69,13 +69,13 @@ export function PostCard({
         <div className="post-header">
           <Avatar member={author} />
           <div className="post-author">
-            <strong>{author.name}</strong>
+            <strong title={author.name}>{author.name}</strong>
             <span>
               {author.role ? <>{fr.members[author.role]} <i>·</i> </> : null}
               {relativeTime(post.createdAt)}
             </span>
           </div>
-          <span className={`post-category category-${category.color}`}>{category.name}</span>
+          <span className={`post-category category-${category.color}`} title={category.name}>{category.name}</span>
           <details ref={menuRef} onToggle={onToggle} className="menu post-menu">
             <summary className="icon-button" aria-label={fr.common.moreActions}>
               <MoreHorizontal size={19} />

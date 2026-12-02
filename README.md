@@ -105,6 +105,12 @@ Un administrateur peut rechercher les membres actifs de Santu Space et les
 inviter dans sa communauté avec un rôle. La personne accepte ou refuse depuis
 les notifications ; l'adhésion n'est créée qu'après acceptation. Une invitation
 en attente reste valable jusqu'à sa réponse, même si son auteur change de rôle.
+Il peut aussi générer dans les informations générales un lien réutilisable
+pendant sept jours : les utilisateurs connectés membres de Santu Space envoient
+une demande d'adhésion comme membre, que l'administrateur doit valider. Un
+nouveau lien invalide le précédent ; le lien n'est affiché qu'à sa création.
+Le logo de la communauté est modifiable par un administrateur et stocké en
+base (PNG, JPEG ou WebP, 1 Mo maximum).
 Dans l'espace administrateur, les membres peuvent être approuvés, retirés ou changer de rôle.
 La suppression de modération d'une publication ou d'un commentaire exige un
 signalement en attente visant ce contenu ; les auteurs peuvent toujours

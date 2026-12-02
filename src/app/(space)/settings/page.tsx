@@ -30,6 +30,8 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
 import { Upcoming } from "@/components/shared/Upcoming";
 import { AdminManagement } from "@/components/admin/AdminManagement";
+import { CommunityIdentity } from "@/components/admin/CommunityIdentity";
+import { InvitationLink } from "@/components/admin/InvitationLink";
 
 const sections = ["admin-overview", "admin-members", "admin-general", "admin-categories", "admin-reports"] as const;
 
@@ -293,20 +295,35 @@ export default function SettingsPage() {
                 <p>{fr.settings.subtitle}</p>
               </div>
             </div>
-            <form onSubmit={(event) => void save(event)} className="settings-form">
-              <label>
-                {fr.settings.name}
-                <input required value={name} onChange={(event) => setName(event.target.value)} />
-              </label>
-              <label>
-                {fr.settings.description}
-                <textarea
+            <CommunityIdentity />
+            <form onSubmit={(event) => void save(event)} className="settings-form community-settings-form">
+              <div className="community-settings-field">
+                <label htmlFor="community-name">{fr.settings.name}</label>
+                <input
+                  id="community-name"
+                  aria-describedby="community-name-count"
                   required
-                  rows={5}
+                  minLength={2}
+                  maxLength={120}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <small id="community-name-count">{name.length} / 120</small>
+              </div>
+              <div className="community-settings-field">
+                <label htmlFor="community-description">{fr.settings.description}</label>
+                <textarea
+                  id="community-description"
+                  aria-describedby="community-description-count"
+                  required
+                  minLength={10}
+                  maxLength={1000}
+                  rows={4}
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                 />
-              </label>
+                <small id="community-description-count">{description.length} / 1000</small>
+              </div>
               <Upcoming>
                 <div>
                   <span className="field-label">{fr.settings.banner}</span>
@@ -323,6 +340,7 @@ export default function SettingsPage() {
                 {saving ? fr.post.sending : fr.actions.save}
               </Button>
             </form>
+            <InvitationLink />
           </Card> : null}
           {section === "admin-categories" ? <Card id="admin-categories" className="settings-card linkup-card">
             <div className="settings-card-heading">

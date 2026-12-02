@@ -137,6 +137,12 @@ export const api = {
     remote(`/api/admin/reports/${encodeURIComponent(reportId)}`, { method: "PATCH", body: JSON.stringify({ status: "REVIEWED" }) }),
   updateCommunity: async (input: { name: string; description: string }) =>
     remote<Community>(communityPath(), { method: "PATCH", body: JSON.stringify(input) }),
+  updateCommunityLogo: async (file: File) =>
+    remote<{ logoUpdatedAt: string }>(`${communityPath()}/logo`, { method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file }),
+  createInvitationLink: async () =>
+    remote<{ token: string; expiresAt: string }>(`${adminPath()}/invitation-link`, { method: "POST" }),
+  requestInvitation: async (token: string) =>
+    remote<{ status: "member" | "pending" }>(`/api/invitation-links/${encodeURIComponent(token)}`, { method: "POST" }),
   reportPost: async (postId: string, reason: string) =>
     remote(`/api/posts/${encodeURIComponent(postId)}/reports`, { method: "POST", body: JSON.stringify({ reason }) }),
   reportComment: async (commentId: string, reason: string) =>
