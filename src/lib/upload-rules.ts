@@ -58,6 +58,13 @@ export function typeFromExtension(extension: string) {
   return Object.entries(fileTypes).find(([, info]) => info.extension === extension)?.[0] ?? null;
 }
 
+// Certains navigateurs ne renseignent pas le type des fichiers Office : on se rabat alors sur l'extension.
+export function resolveFileType(name: string, declared: string) {
+  if (declared && declared !== "application/octet-stream") return declared;
+  const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1).toLowerCase() : "";
+  return (extension === "jpeg" ? typeFromExtension("jpg") : typeFromExtension(extension)) ?? declared;
+}
+
 function startsWith(bytes: Uint8Array, signature: number[], offset = 0) {
   return bytes.length >= offset + signature.length && signature.every((byte, index) => bytes[offset + index] === byte);
 }

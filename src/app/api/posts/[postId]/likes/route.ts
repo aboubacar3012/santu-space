@@ -14,7 +14,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ pos
       const created = await tx.postLike.createMany({ data: { postId, userId }, skipDuplicates: true });
       if (!created.count) {
         await tx.postLike.deleteMany({ where: { postId, userId } });
-      } else if (post.authorId !== userId) {
+      } else if (post.authorId !== userId && !await tx.notification.findFirst({
+        // Une seule notification par personne et par publication, même si le like est retiré puis remis.
+        where: { postId, recipientId: post.authorId, actorId: userId, type: "LIKE" }, select: { id: true },
+      })) {
         await tx.notification.create({ data: {
           communityId: post.communityId, postId, recipientId: post.authorId, actorId: userId,
           type: "LIKE", message: fr.notifications.likedPost,

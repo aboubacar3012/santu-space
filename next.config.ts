@@ -19,10 +19,36 @@ if (process.env.VERCEL_ENV === "production") {
   }
 }
 
+const isDev = process.env.NODE_ENV !== "production";
+const s3 = "https://*.s3.eu-west-3.amazonaws.com";
+// Next injecte des scripts et styles inline : 'unsafe-inline' reste nécessaire sans nonce.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${s3}`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${s3}${isDev ? " ws: wss:" : ""}`,
+  `form-action 'self' ${s3}`,
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
-  /* config options here */
   async headers() {
     return [{
+      source: "/(.*)",
+      headers: [
+        { key: "Content-Security-Policy", value: contentSecurityPolicy },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    }, {
       source: "/sw.js",
       headers: [
         { key: "Content-Type", value: "application/javascript; charset=utf-8" },

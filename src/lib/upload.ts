@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { checkUpload, matchesSignature, SIGNATURE_BYTES, type UploadKind } from "@/lib/upload-rules";
+import { checkUpload, matchesSignature, resolveFileType, SIGNATURE_BYTES, type UploadKind } from "@/lib/upload-rules";
 
 export type UploadedFile = { key: string; name: string; size: number; type: string };
 export type UploadFailure = "type" | "empty" | "size" | "content" | "network" | "aborted" | "refused";
@@ -39,15 +39,16 @@ export async function uploadFile(input: {
   signal?: AbortSignal;
 }): Promise<UploadedFile> {
   const { kind, file, signal } = input;
-  const rejection = checkUpload(kind, file.type, file.size);
+  const type = resolveFileType(file.name, file.type);
+  const rejection = checkUpload(kind, type, file.size);
   if (rejection) throw new UploadError(rejection);
   const header = new Uint8Array(await file.slice(0, SIGNATURE_BYTES).arrayBuffer());
-  if (!matchesSignature(file.type, header)) throw new UploadError("content");
-  const { url, fields, key } = await api.createUpload({ kind, type: file.type, size: file.size });
+  if (!matchesSignature(type, header)) throw new UploadError("content");
+  const { url, fields, key } = await api.createUpload({ kind, type, size: file.size });
   const body = new FormData();
   for (const [name, value] of Object.entries(fields)) body.append(name, value);
   // S3 exige que le fichier soit le dernier champ du formulaire.
   body.append("file", file);
   await send(url, body, input.onProgress ?? (() => {}), signal);
-  return { key, name: file.name, size: file.size, type: file.type };
+  return { key, name: file.name, size: file.size, type };
 }

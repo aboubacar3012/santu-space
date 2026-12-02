@@ -14,7 +14,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ com
       const created = await tx.commentLike.createMany({ data: { commentId, userId }, skipDuplicates: true });
       if (!created.count) {
         await tx.commentLike.deleteMany({ where: { commentId, userId } });
-      } else if (comment.authorId !== userId) {
+      } else if (comment.authorId !== userId && !await tx.notification.findFirst({
+        // Pas de nouvelle notification si le like est retiré puis remis.
+        where: {
+          postId: comment.postId, recipientId: comment.authorId, actorId: userId,
+          type: "LIKE", message: fr.notifications.likedComment,
+        },
+        select: { id: true },
+      })) {
         await tx.notification.create({ data: {
           communityId: comment.post.communityId, postId: comment.postId, recipientId: comment.authorId,
           actorId: userId, type: "LIKE", message: fr.notifications.likedComment,

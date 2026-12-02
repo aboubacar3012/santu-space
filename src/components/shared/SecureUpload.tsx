@@ -5,12 +5,12 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } 
 import { Button } from "@/components/ui/button";
 import { fr } from "@/i18n/fr";
 import { formatFileSize } from "@/lib/utils";
-import { maxUploadBytes, uploadKinds, type UploadKind } from "@/lib/upload-rules";
+import { fileTypes, maxUploadBytes, resolveFileType, uploadKinds, type UploadKind } from "@/lib/upload-rules";
 import { UploadError, uploadFile, type UploadedFile } from "@/lib/upload";
 
 function failureMessage(error: unknown, kind: UploadKind, file: File) {
   if (error instanceof UploadError) {
-    if (error.reason === "size") return fr.upload.errors.size.replace("{max}", formatFileSize(maxUploadBytes(kind, file.type)));
+    if (error.reason === "size") return fr.upload.errors.size.replace("{max}", formatFileSize(maxUploadBytes(kind, resolveFileType(file.name, file.type))));
     if (error.reason in fr.upload.errors) return fr.upload.errors[error.reason as keyof typeof fr.upload.errors];
   }
   return error instanceof Error && error.message ? error.message : fr.upload.errors.network;
@@ -63,7 +63,7 @@ export function SecureUpload({ kind, label, icon, value, onUploaded, onRemove, v
         ref={input}
         hidden
         type="file"
-        accept={uploadKinds[kind].types.join(",")}
+        accept={uploadKinds[kind].types.flatMap((type) => [type, `.${fileTypes[type].extension}`]).join(",")}
         onChange={(event) => void select(event)}
         tabIndex={-1}
       />
