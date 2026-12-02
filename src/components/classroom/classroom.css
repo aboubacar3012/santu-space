@@ -881,3 +881,21 @@
   color: var(--action);
   text-decoration: underline;
 }
+
+/* Ergonomie admin */
+.admin-search { position: relative; display: block; margin-bottom: 12px; }
+.admin-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted-foreground, #6b7280); pointer-events: none; }
+.admin-search input { width: 100%; min-height: 44px; padding: 0 12px 0 38px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: var(--card, #fff); color: inherit; font: inherit; }
+.section-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--muted, #f3f4f6); overflow-x: auto; }
+.section-tabs button { flex: 1; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.section-tabs button[aria-selected="true"] { background: var(--card, #fff); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.section-tabs .count { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--muted, #e5e7eb); }
+.section-panel { margin-top: 12px; display: grid; gap: 12px; }
+.admin-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--muted, #f3f4f6); }
+.lesson-toggle { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lesson-toggle-text { flex: 1; min-width: 0; display: grid; }
+.lesson-toggle-text small { color: var(--muted-foreground, #6b7280); }
+.lesson-editor-body { display: grid; gap: 12px; padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--border, #e5e7eb); }
+.lesson-content { display: grid; }
+.sticky-actions { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; padding: 8px; border-radius: 12px; background: var(--card, #fff); box-shadow: 0 -2px 12px rgb(0 0 0 / 0.1); }
+@media (max-width: 600px) { .sticky-actions { bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); } }

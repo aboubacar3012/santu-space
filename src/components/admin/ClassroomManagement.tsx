@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, GraduationCap, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Panel, SearchField, SectionTabs } from "@/components/admin/admin-ui";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
 import { useToast } from "@/components/shared/Toast";
@@ -16,6 +17,7 @@ import type { Classroom, ClassroomInput } from "@/types/classroom";
 import "@/components/classroom/classroom.css";
 
 const text = fr.classroom.admin;
+const ui = fr.classroom.adminUi;
 const emptyDraft: ClassroomInput = { name: "", description: "", level: "", teacherId: "", moduleIds: [], studentIds: [] };
 
 const toDraft = (classroom: Classroom): ClassroomInput => ({
@@ -32,6 +34,7 @@ function ClassroomForm({ initial, editingId, onDone }: { initial: ClassroomInput
   const { showToast } = useToast();
   const [draft, setDraft] = useState(initial);
   const [search, setSearch] = useState("");
+  const [tab, setTab] = useState<"info" | "modules" | "students">("info");
   const library = useQuery(classroomQueries.allModules());
   const people = useQuery(classroomQueries.enrollable());
   const save = useMutation({
@@ -66,13 +69,30 @@ function ClassroomForm({ initial, editingId, onDone }: { initial: ClassroomInput
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (!draft.name.trim() || !draft.level.trim() || !draft.teacherId) {
+      setTab("info");
+      showToast(fr.state.error);
+      return;
+    }
     save.mutate();
   }
 
   return (
     <Card className="settings-card classroom-admin-form">
       <h2>{editingId ? text.editTitle : text.newTitle}</h2>
-      <form className="settings-form" onSubmit={submit}>
+      <form className="settings-form" onSubmit={submit} noValidate>
+        <SectionTabs
+          label={ui.sections}
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: "info", label: ui.infoTab },
+            { id: "modules", label: ui.modulesTab, count: draft.moduleIds.length },
+            { id: "students", label: ui.studentsTab, count: draft.studentIds.length },
+          ]}
+        />
+        <Panel id={tab}>
+        {tab === "info" ? (<>
         <label>
           {text.name}
           <input value={draft.name} maxLength={80} required onChange={(event) => update("name", event.target.value)} />
@@ -93,6 +113,8 @@ function ClassroomForm({ initial, editingId, onDone }: { initial: ClassroomInput
           </select>
         </label>
 
+        </>) : null}
+        {tab === "modules" ? (
         <fieldset className="picker">
           <legend>{text.modules}</legend>
           <p className="forum-muted">{text.modulesHint}</p>
@@ -126,8 +148,9 @@ function ClassroomForm({ initial, editingId, onDone }: { initial: ClassroomInput
             </>
           )}
           <small>{text.selectedModules.replace("{count}", String(draft.moduleIds.length))}</small>
-        </fieldset>
 
+        </fieldset>) : null}
+        {tab === "students" ? (
         <fieldset className="picker">
           <legend>{text.students}</legend>
           <div className="picker-tools">
@@ -148,9 +171,10 @@ function ClassroomForm({ initial, editingId, onDone }: { initial: ClassroomInput
             </ul>
           )}
           <small>{text.selectedStudents.replace("{count}", String(draft.studentIds.length))}</small>
-        </fieldset>
+        </fieldset>) : null}
+        </Panel>
 
-        <div className="form-actions">
+        <div className="form-actions sticky-actions">
           <Button variant="secondary" onClick={onDone}>{fr.actions.cancel}</Button>
           <Button type="submit" disabled={save.isPending}><Save size={16} />{fr.actions.save}</Button>
         </div>
@@ -164,6 +188,11 @@ export function ClassroomManagement() {
   const { showToast } = useToast();
   const list = useQuery(classroomQueries.list());
   const [form, setForm] = useState<{ id: string | null; draft: ClassroomInput } | null>(null);
+  const [query, setQuery] = useState("");
+  const shown = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase("fr");
+    return (list.data ?? []).filter((room) => !needle || `${room.name} ${room.level} ${room.teacher.name}`.toLocaleLowerCase("fr").includes(needle));
+  }, [list.data, query]);
   const remove = useMutation({
     mutationFn: (id: string) => classroomApi.deleteClassroom(id),
     onSuccess: async () => {
@@ -193,8 +222,10 @@ export function ClassroomManagement() {
       {list.isPending ? <Loader /> : list.isError ? (
         <div role="alert">{fr.state.error} <Button variant="secondary" onClick={() => void list.refetch()}>{fr.actions.retry}</Button></div>
       ) : list.data.length ? (
-        <ul className="classroom-admin-list">
-          {list.data.map((classroom) => (
+        <>
+        <SearchField value={query} onChange={setQuery} label={ui.searchClassrooms} />
+        {shown.length ? <ul className="classroom-admin-list">
+          {shown.map((classroom) => (
             <li key={classroom.id}>
               <div className="classroom-admin-main">
                 <strong className="truncate">{classroom.name}</strong>
@@ -214,7 +245,8 @@ export function ClassroomManagement() {
               </Button>
             </li>
           ))}
-        </ul>
+        </ul> : <p className="forum-muted">{ui.noResults}</p>}
+        </>
       ) : <EmptyState title={text.empty} />}
     </Card>
   );
