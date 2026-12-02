@@ -1,4 +1,5 @@
 import type { Author } from "@/types";
+import { members } from "@/mocks/members";
 import type { Classroom, CourseModule, ForumPost } from "@/types/classroom";
 
 // Vidéos libres de droits : "Flower" (CC0, MDN) et la bande-annonce de "Sintel" (CC BY 3.0, Blender Foundation).
@@ -7,10 +8,15 @@ const sintel = "https://download.blender.org/durian/trailer/sintel_trailer-480p.
 const flowerCredit = "Vidéo « Flower », domaine public (CC0)";
 const sintelCredit = "© Blender Foundation | durian.blender.org, CC BY 3.0";
 
+export const videoOptions = [
+  { id: "flower", label: "Fleur (CC0)", url: flower, credit: flowerCredit },
+  { id: "sintel", label: "Sintel, bande-annonce (CC BY 3.0)", url: sintel, credit: sintelCredit },
+] as const;
+
 const teachers: Record<string, Author> = {
-  diallo: { id: "t-diallo", name: "Mariam Diallo", initials: "MD", color: "bougainvillier", online: true, role: "admin" },
-  camara: { id: "t-camara", name: "Ibrahima Camara", initials: "IC", color: "safran", online: true, role: "moderator" },
-  keita: { id: "t-keita", name: "Fatoumata Keïta", initials: "FK", color: "mangue", online: false, role: "moderator" },
+  diallo: { id: "member-1", name: "Mariam Diallo", initials: "MD", color: "bougainvillier", online: true, role: "admin" },
+  camara: { id: "member-2", name: "Ibrahima Camara", initials: "IC", color: "safran", online: true, role: "moderator" },
+  keita: { id: "member-5", name: "Fatoumata Keïta", initials: "FK", color: "mangue", online: false, role: "moderator" },
 };
 const students: Record<string, Author> = {
   bah: { id: "s-bah", name: "Aïssata Bah", initials: "AB", color: "lagon", online: false, role: "member" },
@@ -19,7 +25,9 @@ const students: Record<string, Author> = {
   conde: { id: "s-conde", name: "Lansana Condé", initials: "LC", color: "safran", online: false, role: "member" },
 };
 
-export const classrooms: Classroom[] = [
+const enrolled = (position: number) => members.filter((_, index) => (index + position) % 3 !== 0).map((member) => member.id);
+
+export const classrooms: Omit<Classroom, "studentCount">[] = [
   {
     id: "maths-tle",
     name: "Mathématiques · Terminale",
@@ -27,7 +35,7 @@ export const classrooms: Classroom[] = [
     level: "Terminale S",
     color: "safran",
     teacher: teachers.diallo,
-    studentCount: 38,
+    studentIds: enrolled(0),
     moduleIds: ["methode", "suites", "probabilites"],
   },
   {
@@ -37,7 +45,7 @@ export const classrooms: Classroom[] = [
     level: "Première S",
     color: "lagon",
     teacher: teachers.camara,
-    studentCount: 31,
+    studentIds: enrolled(1),
     moduleIds: ["methode", "mecanique", "electricite"],
   },
   {
@@ -47,7 +55,7 @@ export const classrooms: Classroom[] = [
     level: "Seconde",
     color: "mangue",
     teacher: teachers.keita,
-    studentCount: 44,
+    studentIds: enrolled(2),
     moduleIds: ["methode", "expression-ecrite"],
   },
 ];
@@ -56,10 +64,10 @@ export const classrooms: Classroom[] = [
 // et un même module peut donc être utilisé par plusieurs salles.
 function lesson(
   moduleId: string, index: number, title: string, description: string,
-  durationMin: number, video: "flower" | "sintel", resources: { name: string; size: number; type: string }[] = [],
+  durationMin: number, video: "flower" | "sintel", resources: { name: string; size: number; type: string }[] = [], content = "",
 ) {
   return {
-    id: `${moduleId}-l${index}`, moduleId, title, description, durationMin, resources,
+    id: `${moduleId}-l${index}`, moduleId, title, description, durationMin, resources, content,
     videoUrl: video === "flower" ? flower : sintel,
     videoCredit: video === "flower" ? flowerCredit : sintelCredit,
   };
@@ -73,7 +81,8 @@ export const modules: CourseModule[] = [
     id: "methode", title: "Méthode de travail",
     description: "Organiser ses révisions et bien prendre des notes. Module commun à plusieurs salles.",
     lessons: [
-      lesson("methode", 1, "Organiser son temps de révision", "Planning hebdomadaire et gestion des priorités.", 9, "flower", [{ name: "Planning-revisions.pdf", size: 150_000, type: pdf }]),
+      lesson("methode", 1, "Organiser son temps de révision", "Planning hebdomadaire et gestion des priorités.", 9, "flower", [{ name: "Planning-revisions.pdf", size: 150_000, type: pdf }],
+        "## Les trois étapes\n\n1. **Lister** les matières et les dates d'examen.\n2. **Répartir** le travail sur la semaine.\n3. **Relire** chaque soir 15 minutes.\n\n> Mieux vaut 30 minutes par jour que 4 heures la veille."),
       lesson("methode", 2, "Prendre de bonnes notes", "Résumer, schématiser et relire efficacement.", 11, "sintel"),
     ],
   },

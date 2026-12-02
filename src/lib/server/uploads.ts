@@ -82,7 +82,16 @@ export async function verifyUpload(key: string, kind: UploadKind, communityId: s
   }
 }
 
-export async function createDownloadUrl(key: string, options: { name?: string; inline?: boolean } = {}) {
+const LESSON_FILE = /^communities\/([^/]+)\/lesson-(?:video|resource)\/[^/]+\/[^/]+$/;
+
+// Les fichiers de cours sont lisibles par tous les membres de l'espace, mais seulement ceux de cet espace.
+export function isLessonFileKey(key: string, communityId: string) {
+  const match = LESSON_FILE.exec(key);
+  const extension = KEY_NAME.exec(key.slice(key.lastIndexOf("/") + 1))?.[1];
+  return Boolean(match && match[1] === communityId && extension && typeFromExtension(extension));
+}
+
+export async function createDownloadUrl(key: string, options: { name?: string; inline?: boolean; ttl?: number } = {}) {
   const extension = KEY_NAME.exec(key.slice(key.lastIndexOf("/") + 1))?.[1];
   const type = extension ? typeFromExtension(extension) : null;
   if (!type) throw new ApiError(404, "Fichier introuvable.");
@@ -96,5 +105,5 @@ export async function createDownloadUrl(key: string, options: { name?: string; i
     ResponseContentDisposition: options.inline
       ? "inline"
       : `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(name)}`,
-  }), { expiresIn: DOWNLOAD_TTL_SECONDS });
+  }), { expiresIn: options.ttl ?? DOWNLOAD_TTL_SECONDS });
 }

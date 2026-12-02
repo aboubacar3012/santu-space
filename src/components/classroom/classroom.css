@@ -600,3 +600,284 @@
 .forum-comment-form .forum-error {
   flex-basis: 100%;
 }
+
+/* Gestion des salles (paramètres) */
+.classroom-admin-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.classroom-admin-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.classroom-admin-main {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 2px;
+  min-width: 0;
+}
+.classroom-admin-main small {
+  color: var(--muted);
+}
+.settings-form select {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-weight: 400;
+}
+.picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.picker legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.picker p {
+  margin: 0;
+  font-size: 12px;
+}
+.picker-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.picker-tools input {
+  flex: 1 1 160px;
+}
+.picker-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.picker-list.scroll {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.picker-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 0 8px;
+}
+.picker-list li:hover {
+  background: var(--surface-muted);
+}
+.picker-check {
+  display: flex !important;
+  flex: 1;
+  align-items: center;
+  grid-template-columns: none;
+  gap: 10px !important;
+  min-height: 44px;
+  min-width: 0;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+.picker-check input[type="checkbox"] {
+  width: 20px !important;
+  min-height: 20px !important;
+  flex: none;
+}
+.icon-action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.icon-action:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+.icon-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.lesson-editor-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lesson-editor {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.lesson-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.lesson-editor-head .truncate {
+  flex: 1;
+  margin-left: 6px;
+}
+.lesson-editor-row {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 600px) {
+  .lesson-editor-row {
+    grid-template-columns: 140px 1fr;
+  }
+}
+
+/* Éditeur de leçon, Markdown */
+.lesson-video-field {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.lesson-video-field legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.source-toggle,
+.markdown-editor-bar > div {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  width: fit-content;
+  border-radius: 12px;
+  padding: 4px;
+  background: var(--surface-muted);
+}
+.source-toggle button,
+.markdown-editor-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.source-toggle button[aria-pressed="true"],
+.markdown-editor-bar button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.markdown-editor {
+  display: grid;
+  gap: 8px;
+}
+.markdown-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.markdown-editor textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+}
+.markdown-preview {
+  min-height: 120px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.lesson-resources {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.markdown {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.markdown > * {
+  margin: 0;
+}
+.markdown h3,
+.markdown h4,
+.markdown h5 {
+  line-height: 1.25;
+}
+.markdown h3 { font-size: 20px; }
+.markdown h4 { font-size: 17px; }
+.markdown h5 { font-size: 15px; }
+.markdown ul,
+.markdown ol {
+  padding-left: 22px;
+}
+.markdown blockquote {
+  border-left: 3px solid var(--action);
+  padding: 2px 0 2px 12px;
+  color: var(--muted);
+}
+.markdown code {
+  border-radius: 6px;
+  padding: 1px 5px;
+  background: var(--surface-muted);
+  font-size: 0.9em;
+}
+.markdown pre {
+  overflow-x: auto;
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--surface-muted);
+}
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+.markdown a {
+  color: var(--action);
+  text-decoration: underline;
+}

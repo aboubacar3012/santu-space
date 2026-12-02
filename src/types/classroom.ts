@@ -1,6 +1,7 @@
 import type { Author } from "@/types";
 
-export type ClassroomResource = { name: string; size: number; type: string };
+/** `key` renseigné : fichier téléversé sur S3, téléchargeable par les membres. */
+export type ClassroomResource = { name: string; size: number; type: string; key?: string };
 
 export type Lesson = {
   id: string;
@@ -8,8 +9,13 @@ export type Lesson = {
   title: string;
   description: string;
   durationMin: number;
+  /** Adresse HTTPS de la vidéo, vide lorsque la vidéo est téléversée (`videoKey`). */
   videoUrl: string;
+  videoKey?: string;
+  videoName?: string;
   videoCredit: string;
+  /** Texte du cours en Markdown. */
+  content: string;
   resources: ClassroomResource[];
 };
 
@@ -28,8 +34,23 @@ export type Classroom = {
   color: string;
   teacher: Author;
   studentCount: number;
+  /** Identifiants des membres de l'espace inscrits dans la salle. */
+  studentIds: string[];
   /** Modules de la bibliothèque affichés dans cette salle, dans l'ordre. */
   moduleIds: string[];
+};
+
+export type LessonInput = Omit<Lesson, "id" | "moduleId"> & { id: string | null };
+
+export type ModuleInput = { title: string; description: string; lessons: LessonInput[] };
+
+export type ClassroomInput = {
+  name: string;
+  description: string;
+  level: string;
+  teacherId: string;
+  moduleIds: string[];
+  studentIds: string[];
 };
 
 export type ForumAttachment = ClassroomResource & { previewUrl?: string };

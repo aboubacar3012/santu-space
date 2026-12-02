@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { S3Client } from "@aws-sdk/client-s3";
 import { checkUpload, matchesSignature, maxUploadBytes, typeFromExtension } from "../../src/lib/upload-rules";
-import { createDownloadUrl, createUpload, parseUploadKey, verifyUpload } from "../../src/lib/server/uploads";
+import { createDownloadUrl, createUpload, isLessonFileKey, parseUploadKey, verifyUpload } from "../../src/lib/server/uploads";
 import { postSchema, uploadRequestSchema } from "../../src/lib/server/schemas";
 
 const saved = { ...process.env };
@@ -140,4 +140,32 @@ test("schémas : pièce jointe et demande d'upload", () => {
   assert.ok(uploadRequestSchema.safeParse({ kind: "community-logo", type: "image/png", size: 10 }).success);
   assert.ok(!uploadRequestSchema.safeParse({ kind: "inconnu", type: "image/png", size: 10 }).success);
   assert.ok(!uploadRequestSchema.safeParse({ kind: "community-logo", type: "image/png", size: -1 }).success);
+});
+
+test("fichiers de cours : vidéos et documents, jamais pour les publications", () => {
+  assert.equal(checkUpload("lesson-video", "video/mp4", 200 * 1024 * 1024), null);
+  assert.equal(checkUpload("lesson-video", "video/mp4", 200 * 1024 * 1024 + 1), "size");
+  assert.equal(checkUpload("lesson-video", "application/pdf", 10), "type");
+  assert.equal(checkUpload("post-attachment", "video/mp4", 10), "type");
+  assert.equal(checkUpload("lesson-resource", "video/mp4", 10), "type");
+  assert.equal(checkUpload("lesson-resource", "application/pdf", 20 * 1024 * 1024), null);
+  assert.equal(checkUpload("lesson-resource", "application/pdf", 20 * 1024 * 1024 + 1), "size");
+  assert.ok(matchesSignature("video/mp4", Uint8Array.of(0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d)));
+  assert.ok(!matchesSignature("video/mp4", new TextEncoder().encode("<html>......")));
+  assert.ok(matchesSignature("video/webm", Uint8Array.of(0x1a, 0x45, 0xdf, 0xa3, 0)));
+  assert.ok(!matchesSignature("video/webm", Uint8Array.of(0, 0, 0, 0)));
+  assert.equal(uploadRequestSchema.safeParse({ kind: "lesson-video", type: "video/mp4", size: 10 }).success, true);
+});
+
+test("isLessonFileKey limite l'accès aux fichiers de cours de la même communauté", () => {
+  const video = `communities/${community}/lesson-video/${user}/${uuid}.mp4`;
+  const doc = `communities/${community}/lesson-resource/${user}/${uuid}.pdf`;
+  assert.ok(isLessonFileKey(video, community));
+  assert.ok(isLessonFileKey(doc, community));
+  assert.ok(!isLessonFileKey(video, "autre"));
+  assert.ok(!isLessonFileKey(logoKey, community));
+  assert.ok(!isLessonFileKey(`communities/${community}/post-attachment/${user}/${uuid}.pdf`, community));
+  assert.ok(!isLessonFileKey(`communities/${community}/lesson-video/${user}/${uuid}.exe`, community));
+  assert.ok(!isLessonFileKey(`communities/${community}/lesson-video/${user}/../../${uuid}.mp4`, community));
+  assert.ok(!isLessonFileKey("", community));
 });

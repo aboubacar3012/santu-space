@@ -31,7 +31,8 @@ const contentSecurityPolicy = [
   `connect-src 'self' ${s3}${isDev ? " ws: wss:" : ""}`,
   `form-action 'self' ${s3}`,
   "worker-src 'self'",
-  "media-src 'self' https://interactive-examples.mdn.mozilla.net https://download.blender.org",
+  // Les vidéos de cours peuvent venir de n'importe quelle adresse HTTPS, ou de S3 pour les fichiers téléversés.
+  "media-src 'self' https:",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

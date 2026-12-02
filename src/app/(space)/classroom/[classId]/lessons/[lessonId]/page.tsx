@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, FileText } from "lucide-react";
 import { CourseOutline } from "@/components/classroom/CourseOutline";
+import { Markdown } from "@/components/shared/Markdown";
+import { useCommunity } from "@/components/community/CommunityContext";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
 import { useToast } from "@/components/shared/Toast";
@@ -12,12 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fr } from "@/i18n/fr";
 import { classroomApi } from "@/lib/classroom-api";
+import { lessonFileUrl } from "@/lib/classroom-files";
 import { classroomQueries } from "@/lib/classroom-queries";
 import { cn, formatFileSize } from "@/lib/utils";
 
 export default function LessonPage() {
   const { classId, lessonId } = useParams<{ classId: string; lessonId: string }>();
   const client = useQueryClient();
+  const { community } = useCommunity();
   const { showToast } = useToast();
   const modules = useQuery(classroomQueries.modules(classId));
   const completed = useQuery(classroomQueries.completed());
@@ -62,8 +66,14 @@ export default function LessonPage() {
       <article className="lesson-main">
         <div className="lesson-video">
           {/* Pas de lecture automatique ni de préchargement : on économise les données mobiles. */}
-          <video key={lesson.id} controls playsInline preload="none" aria-label={lesson.title}>
-            <source src={lesson.videoUrl} type="video/mp4" />
+          <video
+            key={lesson.id}
+            controls
+            playsInline
+            preload="none"
+            aria-label={lesson.title}
+            src={lesson.videoKey ? lessonFileUrl(community.id, lesson.videoKey, { inline: true }) : lesson.videoUrl}
+          >
             {fr.classroom.videoUnsupported}
           </video>
         </div>
@@ -73,16 +83,25 @@ export default function LessonPage() {
           <p className="forum-muted">{lesson.durationMin} {fr.classroom.minutes} · {fr.classroom.videoHint}</p>
           <h2>{fr.classroom.about}</h2>
           <p>{lesson.description}</p>
-          <p className="video-credit">{lesson.videoCredit}</p>
+          {lesson.videoCredit ? <p className="video-credit">{lesson.videoCredit}</p> : null}
         </Card>
+        {lesson.content.trim() ? (
+          <Card className="lesson-card">
+            <Markdown source={lesson.content} />
+          </Card>
+        ) : null}
         {lesson.resources.length ? (
           <Card className="lesson-card">
             <h2>{fr.classroom.resources}</h2>
             <ul className="forum-docs">
               {lesson.resources.map((file) => (
-                <li key={file.name} className="attachment-chip">
+                <li key={file.key ?? file.name} className="attachment-chip">
                   <FileText size={14} />
-                  <span className="truncate">{file.name} · {formatFileSize(file.size)}</span>
+                  {file.key ? (
+                    <a className="truncate" href={lessonFileUrl(community.id, file.key, { name: file.name })} rel="noopener">{file.name} · {formatFileSize(file.size)}</a>
+                  ) : (
+                    <span className="truncate">{file.name} · {formatFileSize(file.size)}</span>
+                  )}
                 </li>
               ))}
             </ul>

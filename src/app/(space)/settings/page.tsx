@@ -8,6 +8,8 @@ import {
   BarChart3,
   Check,
   FolderKanban,
+  BookOpen,
+  GraduationCap,
   LayoutDashboard,
   ListTree,
   Plus,
@@ -29,12 +31,14 @@ import { useToast } from "@/components/shared/Toast";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
 import { Upcoming } from "@/components/shared/Upcoming";
+import { ModuleManagement } from "@/components/admin/ModuleManagement";
+import { ClassroomManagement } from "@/components/admin/ClassroomManagement";
 import { AdminManagement } from "@/components/admin/AdminManagement";
 import { CommunityBannerField } from "@/components/admin/CommunityBannerField";
 import { CommunityIdentity } from "@/components/admin/CommunityIdentity";
 import { InvitationLink } from "@/components/admin/InvitationLink";
 
-const sections = ["admin-overview", "admin-members", "admin-general", "admin-categories", "admin-reports"] as const;
+const sections = ["admin-overview", "admin-members", "admin-general", "admin-categories", "admin-classrooms", "admin-modules", "admin-reports"] as const;
 
 function subscribeSection(callback: () => void) {
   window.addEventListener("hashchange", callback);
@@ -235,6 +239,22 @@ export default function SettingsPage() {
               {fr.settings.categories}
             </a>
             <a
+              href="#admin-classrooms"
+              className={section === "admin-classrooms" ? "active" : undefined}
+              aria-current={section === "admin-classrooms" ? "location" : undefined}
+            >
+              <GraduationCap size={17} />
+              {fr.settings.classrooms}
+            </a>
+            <a
+              href="#admin-modules"
+              className={section === "admin-modules" ? "active" : undefined}
+              aria-current={section === "admin-modules" ? "location" : undefined}
+            >
+              <BookOpen size={17} />
+              {fr.settings.modules}
+            </a>
+            <a
               href="#admin-reports"
               className={section === "admin-reports" ? "active" : undefined}
               aria-current={section === "admin-reports" ? "location" : undefined}
@@ -426,6 +446,8 @@ export default function SettingsPage() {
               </Button>
             </div>
           </Card> : null}
+          {section === "admin-classrooms" ? <ClassroomManagement /> : null}
+          {section === "admin-modules" ? <ModuleManagement /> : null}
           {section === "admin-reports" ? <Card id="admin-reports" className="reports-card linkup-card">
             <div className="settings-card-heading">
               <span>
