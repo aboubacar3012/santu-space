@@ -8,6 +8,8 @@ import { hashInvitationToken, INVITATION_LINK_PATTERN } from "@/lib/server/invit
 import { fr } from "@/i18n/fr";
 import { InvitationLanding } from "@/components/community/InvitationLanding";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   referrer: "no-referrer",
