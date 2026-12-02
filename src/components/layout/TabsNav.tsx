@@ -26,10 +26,15 @@ const links = [
     icon: Info,
     active: (path: string) => path === "/about",
   },
+  {
+    href: "/classroom",
+    label: fr.community.tabs.classroom,
+    icon: GraduationCap,
+    active: (path: string) => path.startsWith("/classroom"),
+  },
 ];
 
 const disabled = [
-  { label: fr.community.tabs.classroom, icon: GraduationCap },
   { label: fr.community.tabs.calendar, icon: CalendarDays },
   { label: fr.community.tabs.rankings, icon: Medal },
 ];

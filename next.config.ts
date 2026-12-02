@@ -31,6 +31,7 @@ const contentSecurityPolicy = [
   `connect-src 'self' ${s3}${isDev ? " ws: wss:" : ""}`,
   `form-action 'self' ${s3}`,
   "worker-src 'self'",
+  "media-src 'self' https://interactive-examples.mdn.mozilla.net https://download.blender.org",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
