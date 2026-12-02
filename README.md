@@ -94,6 +94,14 @@ d'éviter les doublons, même après suppression d'un contenu. La présence indi
 une activité au cours des cinq dernières minutes, et non une connexion garantie.
 Le sélecteur propose uniquement les communautés dont le compte est membre.
 
+Les nouveaux comptes peuvent se connecter, mais leur accès à la communauté
+reste en attente jusqu'à validation par un administrateur. Dans l'espace
+administrateur, les membres peuvent être approuvés, retirés ou changer de rôle.
+La suppression de modération d'une publication ou d'un commentaire exige un
+signalement en attente visant ce contenu ; les auteurs peuvent toujours
+supprimer leurs propres contenus. La suppression d'une publication entraîne celle
+de ses commentaires, et celle d'un commentaire entraîne celle de ses réponses.
+
 ## Application installable
 
 Santu Space peut être ajouté à l'écran d'accueil depuis le menu du navigateur.
@@ -115,6 +123,7 @@ npm run lint
 npm run test:unit
 npm run build
 node --env-file=.env --import tsx --test tests/integration/database.test.ts
+node --env-file=.env --import tsx --test tests/integration/admin.test.ts
 ```
 
 Les tests d'intégration écrivent puis suppriment des données temporaires : ne les

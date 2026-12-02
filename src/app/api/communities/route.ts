@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   try {
     const userId = await getSessionUserId(request);
     const memberships = await prisma.membership.findMany({
-      where: { userId },
+      where: { userId, approved: true },
       select: { community: { select: { id: true, name: true } } },
       orderBy: { joinedAt: "asc" },
     });

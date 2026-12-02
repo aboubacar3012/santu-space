@@ -8,6 +8,8 @@ import { fr } from "@/i18n/fr";
 import type { Category, Community, Member } from "@/types";
 import { Loader } from "@/components/shared/Loader";
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/shared/Toast";
 
 type CommunityData = {
   community: Community;
@@ -33,15 +35,36 @@ function selectedCommunity() {
 }
 
 export function CommunityProvider({ children }: { children: ReactNode }) {
-  const listQuery = useQuery(queries.communities());
+  const listQuery = useQuery({
+    ...queries.communities(),
+    refetchInterval: (query) => query.state.data?.length === 0 ? 10_000 : false,
+    refetchOnWindowFocus: true,
+  });
   const selected = useSyncExternalStore(subscribeCommunity, selectedCommunity, () => "");
   const communities = listQuery.data;
   const client = useQueryClient();
   const router = useRouter();
+  const { showToast } = useToast();
 
   if (selected === "!" || listQuery.isError) return <div role="alert">{fr.state.error}</div>;
   if (!communities) return <Loader className="page-loader" />;
-  if (!communities.length) return <div role="alert">{fr.community.noMembership}</div>;
+  if (!communities.length) return (
+    <main className="auth-page">
+      <section className="auth-card">
+        <h1>{fr.community.accessPendingTitle}</h1>
+        <p>{fr.community.accessPendingDescription}</p>
+        <Button variant="secondary" onClick={() => void listQuery.refetch()}>{fr.actions.retry}</Button>
+        <Button variant="ghost" onClick={() => {
+          void authClient.signOut().then(({ error }) => {
+            if (error) throw error;
+            client.clear();
+            router.replace("/auth");
+            router.refresh();
+          }).catch(() => showToast(fr.state.error));
+        }}>{fr.actions.logout}</Button>
+      </section>
+    </main>
+  );
   function selectCommunity(id: string) {
     if (!communities?.some((item) => item.id === id)) throw new Error(fr.state.error);
     sessionStorage.setItem("santu:community", id);

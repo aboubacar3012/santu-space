@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
             _count: { select: { posts: { where: { communityId } } } },
             sessions: { where: { expiresAt: { gt: now }, updatedAt: { gte: recent } }, select: { id: true }, take: 1 },
           } } },
-          where: { user: { isActive: true } },
+          where: { approved: true, user: { isActive: true } },
         },
       },
     });

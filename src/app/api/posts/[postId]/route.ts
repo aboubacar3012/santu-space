@@ -28,8 +28,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ post
         _count: { select: { comments: true } },
       },
     });
-    await requireMembership(post.communityId, request);
-    return NextResponse.json(post);
+    const { membership } = await requireMembership(post.communityId, request);
+    const hasPendingReport = isManager(membership.role) && !!await prisma.report.findFirst({
+      where: { postId, commentId: null, status: "PENDING" }, select: { id: true },
+    });
+    return NextResponse.json({ ...post, hasPendingReport });
   } catch (error) {
     return apiError(error);
   }
@@ -68,7 +71,16 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ p
     const { postId } = await params;
     const { post, allowed } = await authorizePost(postId, request);
     if (!allowed) return NextResponse.json({ error: "Suppression refusée." }, { status: 403 });
-    await prisma.post.delete({ where: { id: post.id } });
+    const { userId } = await requireMembership(post.communityId, request);
+    const result = await prisma.post.deleteMany({
+      where: {
+        id: post.id,
+        ...(post.authorId === userId ? { authorId: userId } : {
+          reports: { some: { communityId: post.communityId, commentId: null, status: "PENDING" } },
+        }),
+      },
+    });
+    if (!result.count) return NextResponse.json({ error: "Un signalement en attente est nécessaire pour supprimer cette publication." }, { status: 403 });
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     return apiError(error);

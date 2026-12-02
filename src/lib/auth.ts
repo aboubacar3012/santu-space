@@ -19,7 +19,7 @@ const authPrisma = prisma.$extends({
         if (!communityId) throw new Error("SANTU_COMMUNITY_ID n'est pas configuré.");
         return query({
           ...args,
-          data: { ...args.data, memberships: { create: { communityId } } },
+          data: { ...args.data, memberships: { create: { communityId, approved: false } } },
         });
       },
     },

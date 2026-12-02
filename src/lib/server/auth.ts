@@ -35,7 +35,7 @@ export async function requireMembership(communityId: string, request: Request, r
   const membership = await prisma.membership.findUnique({
     where: { userId_communityId: { userId, communityId } },
   });
-  if (!membership || !roles.includes(membership.role)) {
+  if (!membership?.approved || !roles.includes(membership.role)) {
     throw new ApiError(403, "Accès refusé pour cette communauté.");
   }
   return { userId, membership };

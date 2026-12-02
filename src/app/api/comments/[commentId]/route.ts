@@ -30,9 +30,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 export async function DELETE(request: Request, { params }: { params: Promise<{ commentId: string }> }) {
   try {
     const { commentId } = await params;
-    const { comment, allowed } = await authorize(commentId, request);
+    const { comment, userId, allowed } = await authorize(commentId, request);
     if (!allowed) return NextResponse.json({ error: "Suppression refusée." }, { status: 403 });
-    await prisma.comment.delete({ where: { id: comment.id } });
+    const result = await prisma.comment.deleteMany({
+      where: {
+        id: comment.id,
+        ...(comment.authorId === userId ? { authorId: userId } : {
+          reports: { some: { communityId: comment.post.communityId, status: "PENDING" } },
+        }),
+      },
+    });
+    if (!result.count) return NextResponse.json({ error: "Un signalement en attente est nécessaire pour supprimer ce commentaire." }, { status: 403 });
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     return apiError(error);

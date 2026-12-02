@@ -178,6 +178,7 @@ model Membership {
   userId      String         @map("user_id")
   communityId String         @map("community_id")
   role        MembershipRole @default(MEMBER)
+  approved    Boolean        @default(true)
   joinedAt    DateTime       @default(now()) @map("joined_at")
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -185,6 +186,7 @@ model Membership {
 
   @@unique([userId, communityId])
   @@index([communityId, role])
+  @@index([communityId, approved])
   @@map("memberships")
 }
 
@@ -244,6 +246,7 @@ model Comment {
   parent   Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies  Comment[]     @relation("CommentReplies")
   likes    CommentLike[]
+  reports  Report[]
 
   @@index([postId, createdAt])
   @@index([parentId])
@@ -280,6 +283,7 @@ model Report {
   id           String       @id @default(uuid())
   communityId  String       @map("community_id")
   postId       String       @map("post_id")
+  commentId    String?      @map("comment_id")
   reporterId   String       @map("reporter_id")
   reason       String
   status       ReportStatus @default(PENDING)
@@ -289,10 +293,12 @@ model Report {
 
   community  Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
   post       Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment    Comment?  @relation(fields: [commentId], references: [id], onDelete: Cascade)
   reporter   User      @relation("ReportedBy", fields: [reporterId], references: [id], onDelete: Restrict)
   reviewedBy User?     @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([communityId, status, createdAt])
+  @@index([commentId, status])
   @@map("reports")
 }
 

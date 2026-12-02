@@ -9,10 +9,12 @@ export function ReportDialog({
   open,
   onClose,
   onSubmit,
+  title = fr.report.title,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmit: (reason: string) => Promise<void>;
+  title?: string;
 }) {
   const [reason, setReason] = useState("");
   const [sending, setSending] = useState(false);
@@ -41,7 +43,7 @@ export function ReportDialog({
             <X size={19} />
           </button>
         </div>
-        <h2 id="report-title">{fr.report.title}</h2>
+        <h2 id="report-title">{title}</h2>
         <p>{fr.report.description}</p>
         <form
           onSubmit={async (event) => {

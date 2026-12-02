@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ comm
         select: { id: true, postId: true, content: true }, orderBy: { createdAt: "desc" }, take: 8,
       }),
       prisma.membership.findMany({
-        where: { communityId, user: { isActive: true, OR: [{ name: contains }, { firstName: contains }, { lastName: contains }] } },
+        where: { communityId, approved: true, user: { isActive: true, OR: [{ name: contains }, { firstName: contains }, { lastName: contains }] } },
         select: { user: { select: { id: true, firstName: true, lastName: true } } }, take: 8,
       }),
     ]);

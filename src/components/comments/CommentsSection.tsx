@@ -123,6 +123,8 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
     setComments((items) =>
       items.filter((item) => item.id !== comment.id && item.parentId !== comment.id),
     );
+    void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+    void client.invalidateQueries({ queryKey: ["admin", "comments"] });
     onCountChange?.(-removed);
     showToast(fr.post.commentDeleted);
   }
@@ -158,6 +160,15 @@ export function CommentsSection({ postId, members, user, variant = "page", onCou
           onLike={like}
           onEdit={edit}
           onDelete={remove}
+          onReport={async (comment, reason) => {
+            await api.reportComment(comment.id, reason);
+            await Promise.all([
+              client.invalidateQueries({ queryKey: queries.comments(postId).queryKey }),
+              client.invalidateQueries({ queryKey: queries.reports().queryKey }),
+              client.invalidateQueries({ queryKey: ["admin", "comments"] }),
+            ]);
+            showToast(fr.report.sent);
+          }}
           onDiscard={async (comment) => {
             try { storedDrafts.update((items) => items.filter((item) => item.id !== comment.id)); }
             catch { showToast(fr.feed.draftStorageError); }

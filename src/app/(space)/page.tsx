@@ -267,7 +267,11 @@ export default function CommunityPage() {
                   }}
                   onReport={async (reason) => {
                     await api.reportPost(post.id, reason);
-                    void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+                    await Promise.all([
+                      client.invalidateQueries({ queryKey: queries.reports().queryKey }),
+                      client.invalidateQueries({ queryKey: queries.post(post.id, currentUser.id).queryKey }),
+                      client.invalidateQueries({ queryKey: ["admin", "posts"] }),
+                    ]);
                     showToast(fr.report.sent);
                   }}
                   onRetry={post.status === "failed" ? () => void retry(post) : undefined}

@@ -75,6 +75,9 @@ export function PostDetail({ postId }: { postId: string }) {
       client.setQueryData(queries.posts(currentUser.id).queryKey, (items) => items?.filter((item) => item.id !== postId));
       client.removeQueries({ queryKey: queries.post(postId, currentUser.id).queryKey });
       void client.invalidateQueries({ queryKey: queries.community().queryKey });
+      void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+      void client.invalidateQueries({ queryKey: ["admin", "posts"] });
+      void client.invalidateQueries({ queryKey: ["admin", "comments"] });
       showToast(fr.post.deleted);
       router.push("/");
     } catch { showToast(fr.state.error); }
@@ -117,9 +120,8 @@ export function PostDetail({ postId }: { postId: string }) {
                 </button>
               ) : null}
               {currentUser.id === post.authorId ||
-              currentUser.role === "admin" ||
-              currentUser.role === "moderator" ? (
-                <button type="button" onClick={() => { close(); void remove(); }}>
+              (post.hasPendingReport && (currentUser.role === "admin" || currentUser.role === "moderator")) ? (
+                <button type="button" onClick={() => { close(); if (window.confirm(fr.admin.confirmPost)) void remove(); }}>
                   <Trash2 size={15} />
                   {fr.actions.delete}
                 </button>
@@ -225,7 +227,11 @@ export function PostDetail({ postId }: { postId: string }) {
         onClose={() => setReportOpen(false)}
         onSubmit={async (reason) => {
           await api.reportPost(postId, reason);
-          void client.invalidateQueries({ queryKey: queries.reports().queryKey });
+          await Promise.all([
+            client.invalidateQueries({ queryKey: queries.reports().queryKey }),
+            client.invalidateQueries({ queryKey: queries.post(postId, currentUser.id).queryKey }),
+            client.invalidateQueries({ queryKey: ["admin", "posts"] }),
+          ]);
           showToast(fr.report.sent);
         }}
       />

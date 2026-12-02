@@ -1,10 +1,11 @@
 "use client";
 
-import { Heart, MessageCircle, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Flag, Heart, MessageCircle, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CommentForm } from "@/components/comments/CommentForm";
+import { ReportDialog } from "@/components/posts/ReportDialog";
 import { fr } from "@/i18n/fr";
 import { relativeTime, resolveAuthor } from "@/lib/utils";
 import { useToast } from "@/components/shared/Toast";
@@ -17,6 +18,7 @@ type CommentActions = {
   onEdit: (comment: Comment, content: string) => Promise<void>;
   onDelete: (comment: Comment) => Promise<void>;
   onDiscard: (comment: Comment) => Promise<void>;
+  onReport: (comment: Comment, reason: string) => Promise<void>;
 };
 
 export function CommentThread({
@@ -131,6 +133,7 @@ function CommentEntry({
   onEdit,
   onDelete,
   onDiscard,
+  onReport,
   onReplyClick,
 }: {
   comment: Comment;
@@ -141,11 +144,12 @@ function CommentEntry({
   onReplyClick?: () => void;
 } & Omit<CommentActions, "onReply">) {
   const [editing, setEditing] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [content, setContent] = useState(comment.content);
   const [editError, setEditError] = useState(false);
   const { showToast } = useToast();
   const isAuthor = comment.authorId === user.id;
-  const canDelete = isAuthor || user.role === "admin" || user.role === "moderator";
+  const canDelete = isAuthor || (Boolean(comment.hasPendingReport) && (user.role === "admin" || user.role === "moderator"));
   void onReply;
 
   return (
@@ -206,8 +210,16 @@ function CommentEntry({
             {fr.actions.edit}
           </button>
         ) : null}
+        {!comment.status ? (
+          <button type="button" onClick={() => setReportOpen(true)}>
+            <Flag size={12} />
+            {fr.actions.report}
+          </button>
+        ) : null}
         {canDelete && !comment.status ? (
-          <button type="button" className="failed-label" onClick={() => void onDelete(comment).catch(() => showToast(fr.post.commentDeleteFailed))}>
+          <button type="button" className="failed-label" onClick={() => {
+            if (window.confirm(fr.admin.confirmComment)) void onDelete(comment).catch(() => showToast(fr.post.commentDeleteFailed));
+          }}>
             <Trash2 size={12} />
             {fr.actions.delete}
           </button>
@@ -222,6 +234,12 @@ function CommentEntry({
           </button><button type="button" onClick={() => void onDiscard(comment)}>{fr.feed.discardDraft}</button></>
         ) : null}
       </div>
+      <ReportDialog
+        open={reportOpen}
+        title={fr.report.commentTitle}
+        onClose={() => setReportOpen(false)}
+        onSubmit={(reason) => onReport(comment, reason)}
+      />
     </>
   );
 }

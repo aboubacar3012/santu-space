@@ -23,6 +23,8 @@ export const fr = {
     search: "Rechercher dans cet espace…",
     switchSpace: "Changer d'espace",
     noMembership: "Vous n'êtes membre d'aucune communauté.",
+    accessPendingTitle: "Accès à la communauté",
+    accessPendingDescription: "Aucun accès actif pour le moment. Si vous venez de vous inscrire, votre demande attend la validation d’un administrateur.",
     chooseSpace: "Choisissez une communauté :",
     soon: "Bientôt",
     tabs: {
@@ -40,6 +42,28 @@ export const fr = {
     explore: "Découvrir la communauté",
     offline:
       "Vous êtes hors ligne. Vérifiez votre connexion.",
+  },
+  admin: {
+    members: "Demandes et membres",
+    posts: "Publications",
+    comments: "Commentaires",
+    waiting: "En attente de validation",
+    inactive: "Compte désactivé",
+    approve: "Valider",
+    remove: "Retirer",
+    role: "Rôle",
+    noMembers: "Aucun membre sur cette page.",
+    noPosts: "Aucune publication sur cette page.",
+    noComments: "Aucun commentaire sur cette page.",
+    reportRequired: "Un signalement en attente est nécessaire pour supprimer ce contenu.",
+    previous: "Précédent",
+    next: "Suivant",
+    page: "Page",
+    confirmMember: "Retirer ce membre de la communauté ? Son compte et ses contenus seront conservés.",
+    confirmPost: "Supprimer définitivement cette publication et ses commentaires ?",
+    confirmComment: "Supprimer définitivement ce commentaire et ses réponses ?",
+    saved: "Modification enregistrée.",
+    deleted: "Suppression effectuée.",
   },
   actions: {
     close: "Fermer",
@@ -199,6 +223,7 @@ export const fr = {
     categoryName: "Nom de la catégorie",
     reports: "Signalements en attente",
     viewPost: "Voir la publication",
+    viewComment: "Voir le commentaire",
     noReports: "Aucun signalement à examiner.",
     resolve: "Traiter",
     saved: "Paramètres enregistrés.",
@@ -223,6 +248,7 @@ export const fr = {
   },
   report: {
     title: "Signaler cette publication",
+    commentTitle: "Signaler ce commentaire",
     description:
       "Expliquez brièvement pourquoi ce contenu devrait être examiné.",
     reason: "Motif du signalement",

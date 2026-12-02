@@ -25,7 +25,7 @@ export function apiError(error: unknown) {
   }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2025") return NextResponse.json({ error: "Élément introuvable." }, { status: 404 });
-    if (error.code === "P2002" || error.code === "P2003") {
+    if (error.code === "P2002" || error.code === "P2003" || error.code === "P2034") {
       return NextResponse.json({ error: "Cette opération entre en conflit avec des données existantes." }, { status: 409 });
     }
   }

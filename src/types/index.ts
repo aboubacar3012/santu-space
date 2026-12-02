@@ -52,6 +52,7 @@ export type Comment = {
   createdAt: string;
   parentId: string | null;
   likes: number;
+  hasPendingReport?: boolean;
   status?: DeliveryStatus;
 };
 
@@ -67,6 +68,7 @@ export type Post = {
   liked: boolean;
   commentCount: number;
   pinned: boolean;
+  hasPendingReport?: boolean;
   lastCommenterId?: string;
   attachment?: string;
   status?: DeliveryStatus;
@@ -85,9 +87,37 @@ export type AppNotification = {
 export type Report = {
   id: string;
   postId: string;
+  commentId: string | null;
   reason: string;
   createdAt: string;
   status: "pending" | "reviewed";
 };
 
 export type SortMode = "recent" | "popular" | "pinned";
+
+export type AdminMember = {
+  userId: string;
+  role: "ADMIN" | "MODERATOR" | "MEMBER";
+  approved: boolean;
+  joinedAt: string;
+  user: { firstName: string; lastName: string; email: string; isActive: boolean };
+};
+
+export type AdminPost = {
+  id: string;
+  title: string;
+  createdAt: string;
+  author: { firstName: string; lastName: string };
+  _count: { reports: number };
+};
+
+export type AdminComment = {
+  id: string;
+  postId: string;
+  content: string;
+  createdAt: string;
+  author: { firstName: string; lastName: string };
+  _count: { reports: number };
+};
+
+export type AdminPage<T> = { items: T[]; hasMore: boolean };

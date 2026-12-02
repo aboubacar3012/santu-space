@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId, requireMembership } from "@/lib/server/auth";
+import { getSessionUserId, isManager, requireMembership } from "@/lib/server/auth";
 import { apiError, parseJson } from "@/lib/server/api-response";
 import { commentSchema } from "@/lib/server/schemas";
 import { fr } from "@/i18n/fr";
@@ -11,13 +11,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ post
     await getSessionUserId(request);
     const { postId } = await params;
     const post = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: { communityId: true } });
-    await requireMembership(post.communityId, request);
+    const { membership } = await requireMembership(post.communityId, request);
     const comments = await prisma.comment.findMany({
       where: { postId },
       orderBy: { createdAt: "asc" },
-      include: { likes: { select: { userId: true } } },
+      include: {
+        likes: { select: { userId: true } },
+        _count: { select: { reports: { where: { communityId: post.communityId, status: "PENDING" } } } },
+      },
     });
-    return NextResponse.json(comments);
+    return NextResponse.json(comments.map(({ _count, ...comment }) => ({
+      ...comment, hasPendingReport: isManager(membership.role) && _count.reports > 0,
+    })));
   } catch (error) {
     return apiError(error);
   }

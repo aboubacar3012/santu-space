@@ -36,10 +36,10 @@ export function UserMenu() {
           <UserRound size={17} />
           {fr.userMenu.profile}
         </Link>
-        <Link href="/settings" onClick={close}>
+        {currentUser.role === "admin" ? <Link href="/settings" onClick={close}>
           <Settings size={17} />
           {fr.userMenu.settings}
-        </Link>
+        </Link> : null}
         <button type="button" onClick={() => {
           try {
             localStorage.setItem("santu:theme", theme === "dark" ? "light" : "dark");

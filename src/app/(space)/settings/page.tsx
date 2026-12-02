@@ -10,12 +10,14 @@ import {
   FolderKanban,
   LayoutDashboard,
   ListTree,
+  MessageCircle,
   Plus,
   Save,
   Settings2,
   ShieldAlert,
   Trash2,
   Users,
+  FileText,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +31,7 @@ import { useToast } from "@/components/shared/Toast";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
 import { Upcoming } from "@/components/shared/Upcoming";
+import { AdminManagement } from "@/components/admin/AdminManagement";
 
 export default function SettingsPage() {
   const {
@@ -53,7 +56,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (currentUser.role !== "admin") return;
-    const targets = ["admin-overview", "admin-general", "admin-categories", "admin-reports"]
+    const targets = ["admin-overview", "admin-members", "admin-posts", "admin-comments", "admin-general", "admin-categories", "admin-reports"]
       .map((id) => document.getElementById(id))
       .filter((node): node is HTMLElement => Boolean(node));
     const observer = new IntersectionObserver(
@@ -156,6 +159,12 @@ export default function SettingsPage() {
       client.setQueryData(queries.reports().queryKey, (items) =>
         items?.map((item) => (item.id === id ? { ...item, status: "reviewed" } : item)),
       );
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["admin", "posts"] }),
+        client.invalidateQueries({ queryKey: ["admin", "comments"] }),
+        client.invalidateQueries({ queryKey: ["post"] }),
+        client.invalidateQueries({ queryKey: ["comments"] }),
+      ]);
       showToast(fr.settings.reportResolved);
     } catch {
       showToast(fr.state.error);
@@ -193,6 +202,30 @@ export default function SettingsPage() {
             >
               <LayoutDashboard size={17} />
               {fr.settings.dashboard}
+            </a>
+            <a
+              href="#admin-members"
+              className={section === "admin-members" ? "active" : undefined}
+              aria-current={section === "admin-members" ? "location" : undefined}
+            >
+              <Users size={17} />
+              {fr.admin.members}
+            </a>
+            <a
+              href="#admin-posts"
+              className={section === "admin-posts" ? "active" : undefined}
+              aria-current={section === "admin-posts" ? "location" : undefined}
+            >
+              <FileText size={17} />
+              {fr.admin.posts}
+            </a>
+            <a
+              href="#admin-comments"
+              className={section === "admin-comments" ? "active" : undefined}
+              aria-current={section === "admin-comments" ? "location" : undefined}
+            >
+              <MessageCircle size={17} />
+              {fr.admin.comments}
             </a>
             <a
               href="#admin-general"
@@ -261,6 +294,7 @@ export default function SettingsPage() {
               </div>
             </Card>
           </section>
+          <AdminManagement currentUserId={currentUser.id} />
           <Card id="admin-general" className="settings-card linkup-card">
             <div className="settings-card-heading">
               <span>
@@ -420,8 +454,8 @@ export default function SettingsPage() {
                 .map((report) => (
                   <div className="report-item" key={report.id}>
                     <strong>{report.reason}</strong>
-                    <Link className="report-link" href={`/posts/${report.postId}`}>
-                      {fr.settings.viewPost}
+                    <Link className="report-link" href={`/posts/${report.postId}${report.commentId ? `#comment-${report.commentId}` : ""}`}>
+                      {report.commentId ? fr.settings.viewComment : fr.settings.viewPost}
                     </Link>
                     <small>
                       {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(

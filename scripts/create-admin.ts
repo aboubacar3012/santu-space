@@ -16,7 +16,7 @@ async function main() {
   await prisma.$transaction([
     prisma.membership.update({
       where: { userId_communityId: { userId: result.user.id, communityId } },
-      data: { role: "ADMIN" },
+      data: { role: "ADMIN", approved: true },
     }),
     prisma.session.deleteMany({ where: { userId: result.user.id } }),
   ]);

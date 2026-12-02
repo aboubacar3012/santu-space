@@ -11,6 +11,9 @@ export const queries = {
   comments: (postId: string) => queryOptions({ queryKey: ["comments", postId] as const, queryFn: () => api.getComments(postId) }),
   notifications: () => queryOptions({ queryKey: ["notifications"] as const, queryFn: api.getNotifications }),
   reports: () => queryOptions({ queryKey: ["reports"] as const, queryFn: api.getReports }),
+  adminMembers: (page: number) => queryOptions({ queryKey: ["admin", "members", page] as const, queryFn: () => api.getAdminMembers(page) }),
+  adminPosts: (page: number) => queryOptions({ queryKey: ["admin", "posts", page] as const, queryFn: () => api.getAdminPosts(page) }),
+  adminComments: (page: number) => queryOptions({ queryKey: ["admin", "comments", page] as const, queryFn: () => api.getAdminComments(page) }),
 };
 
 export function updatePostCaches(client: QueryClient, userId: string, postId: string, update: (post: Post) => Post) {

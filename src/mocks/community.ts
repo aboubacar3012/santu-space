@@ -28,6 +28,7 @@ export const reports: Report[] = [
   {
     id: "report-1",
     postId: "post-9",
+    commentId: null,
     reason: "Message potentiellement hors sujet",
     createdAt: "2026-11-20T09:15:00.000Z",
     status: "pending",
@@ -35,6 +36,7 @@ export const reports: Report[] = [
   {
     id: "report-2",
     postId: "post-12",
+    commentId: null,
     reason: "Demande de suppression de données personnelles",
     createdAt: "2026-11-21T15:40:00.000Z",
     status: "pending",

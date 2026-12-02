@@ -1,4 +1,4 @@
-import type { AppNotification, Category, Comment, Community, Member, Post, Report } from "@/types";
+import type { AdminComment, AdminMember, AdminPage, AdminPost, AppNotification, Category, Comment, Community, Member, Post, Report } from "@/types";
 
 function communityId() {
   const id = typeof window === "undefined"
@@ -10,6 +10,10 @@ function communityId() {
 
 function communityPath() {
   return `/api/communities/${encodeURIComponent(communityId())}`;
+}
+
+function adminPath() {
+  return `/api/admin/communities/${encodeURIComponent(communityId())}`;
 }
 
 function communityQuery() {
@@ -40,6 +44,7 @@ type DatabasePost = {
   attachmentUrl: string | null;
   createdAt: string;
   pinned: boolean;
+  hasPendingReport?: boolean;
   likes: { userId: string }[];
   _count: { comments: number };
   comments: { author: { id: string } }[];
@@ -53,7 +58,7 @@ function toPost(item: DatabasePost, userId: string): Post {
     title: item.title, content: item.content, excerpt: item.content,
     attachment: item.attachmentUrl ?? undefined, createdAt: item.createdAt,
     likes: item.likes.length, liked: item.likes.some((like) => like.userId === userId),
-    commentCount: item._count.comments, pinned: item.pinned,
+    commentCount: item._count.comments, pinned: item.pinned, hasPendingReport: item.hasPendingReport,
     lastCommenterId: item.comments[0]?.author.id,
   };
 }
@@ -96,6 +101,13 @@ export const api = {
   getNotifications: async () => remote<AppNotification[]>(`/api/notifications?${communityQuery()}`),
   getReports: async () => (await remote<DatabaseReport[]>(`${communityPath()}/reports`.replace("/api/communities/", "/api/admin/communities/")))
     .map((report): Report => ({ ...report, status: report.status === "PENDING" ? "pending" : "reviewed" })),
+  getAdminMembers: async (page: number) => remote<AdminPage<AdminMember>>(`${adminPath()}/members?page=${page}`),
+  getAdminPosts: async (page: number) => remote<AdminPage<AdminPost>>(`${adminPath()}/content?type=posts&page=${page}`),
+  getAdminComments: async (page: number) => remote<AdminPage<AdminComment>>(`${adminPath()}/content?type=comments&page=${page}`),
+  updateAdminMember: async (userId: string, input: { action: "approve" } | { action: "role"; role: AdminMember["role"] }) =>
+    remote<void>(`${adminPath()}/members/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify(input) }),
+  removeAdminMember: async (userId: string) =>
+    remote<void>(`${adminPath()}/members/${encodeURIComponent(userId)}`, { method: "DELETE" }),
   createPost: async (input: Pick<Post, "title" | "content" | "categoryId">, userId: string, key?: string) => {
     const item = await remote<Omit<DatabasePost, "_count" | "comments">>(`${communityPath()}/posts`, { method: "POST", body: JSON.stringify(input), headers: key ? { "Idempotency-Key": key } : undefined });
     return toPost({ ...item, _count: { comments: 0 }, comments: [] }, userId);
@@ -121,6 +133,8 @@ export const api = {
     remote<Community>(communityPath(), { method: "PATCH", body: JSON.stringify(input) }),
   reportPost: async (postId: string, reason: string) =>
     remote(`/api/posts/${encodeURIComponent(postId)}/reports`, { method: "POST", body: JSON.stringify({ reason }) }),
+  reportComment: async (commentId: string, reason: string) =>
+    remote(`/api/comments/${encodeURIComponent(commentId)}/reports`, { method: "POST", body: JSON.stringify({ reason }) }),
   updatePost: async (postId: string, input: Pick<Post, "title" | "content">) =>
     remote(`/api/posts/${encodeURIComponent(postId)}`, { method: "PATCH", body: JSON.stringify(input) }),
   updateComment: async (commentId: string, content: string) =>

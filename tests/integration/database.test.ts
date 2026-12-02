@@ -34,6 +34,7 @@ test("l'initialisation crée un administrateur sans stocker son mot de passe en 
     });
     const user = await prisma.user.findUniqueOrThrow({ where: { email }, include: { accounts: true, memberships: true, sessions: true } });
     assert.equal(user.memberships.find((membership) => membership.communityId === communityId)?.role, "ADMIN");
+    assert.equal(user.memberships.find((membership) => membership.communityId === communityId)?.approved, true);
     assert.equal(user.accounts.length, 1);
     assert.notEqual(user.accounts[0].password, password);
     assert.equal(user.sessions.length, 0);
@@ -71,6 +72,10 @@ test("connexion obligatoire, inscription, droits et expiration glissante", async
     const cookie = signup.headers.getSetCookie().find((item) => item.includes("session_token="))?.split(";")[0];
     assert.ok(cookie);
     const headers = { cookie, origin, "content-type": "application/json" };
+    assert.equal(membership?.approved, false);
+    assert.equal((await getCommunity(new Request(`${origin}/api/communities/${communityId}`, { headers }), communityParams)).status, 403);
+    assert.deepEqual(await (await getCommunities(new Request(`${origin}/api/communities`, { headers }))).json(), []);
+    await prisma.membership.update({ where: { userId_communityId: { userId, communityId } }, data: { approved: true } });
     const secondSignup = await auth.handler(new Request(`${origin}/api/auth/sign-up/email`, {
       method: "POST", headers: { origin, "content-type": "application/json" },
       body: JSON.stringify({ email: secondEmail, password, name: "Autre Membre", firstName: "Autre", lastName: "Membre" }),
@@ -78,6 +83,7 @@ test("connexion obligatoire, inscription, droits et expiration glissante", async
     assert.equal(secondSignup.status, 200, await secondSignup.clone().text());
     const secondUser = await prisma.user.findUniqueOrThrow({ where: { email: secondEmail } });
     secondUserId = secondUser.id;
+    await prisma.membership.update({ where: { userId_communityId: { userId: secondUserId, communityId } }, data: { approved: true } });
     const secondCookie = secondSignup.headers.getSetCookie().find((item) => item.includes("session_token="))?.split(";")[0];
     assert.ok(secondCookie);
     const secondHeaders = { ...headers, cookie: secondCookie };

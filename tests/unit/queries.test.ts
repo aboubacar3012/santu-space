@@ -96,11 +96,29 @@ test("les commentaires d'auteurs indisponibles restent visibles et ne changent p
   assert.equal(resolveAuthor([user], user.id), user);
   const noop = async () => {};
   const html = renderToStaticMarkup(createElement(CommentThread, {
-    comments, members: [user], user, draftPrefix: "test", onReply: noop, onRetry: noop, onLike: noop, onEdit: noop, onDelete: noop, onDiscard: noop,
+    comments, members: [user], user, draftPrefix: "test", onReply: noop, onRetry: noop, onLike: noop, onEdit: noop, onDelete: noop, onDiscard: noop, onReport: noop,
   }));
   assert.match(html, /Commentaire conservé/);
   assert.match(html, /Réponse conservée/);
   assert.equal(html.split(fr.post.anonymous).length - 1 >= 2, true);
   assert.doesNotMatch(html, /Membre connecté/);
   assert.doesNotMatch(html, /Modifier|Supprimer/);
+});
+
+test("la modération d'un commentaire exige un signalement en attente, sauf pour son auteur", () => {
+  const user: Member = {
+    id: "manager", name: "Modérateur", firstName: "Modérateur", lastName: "",
+    showEmail: false, showPhone: false, role: "moderator", joinedAt: "2026-01-01",
+    initials: "M", color: "lagon", online: false, posts: 0, bio: "",
+  };
+  const comment: Comment = { id: "c", postId: "p", authorId: "other", content: "Contenu", createdAt: "2026-01-01", parentId: null, likes: 0 };
+  const noop = async () => {};
+  const render = (item: Comment) => renderToStaticMarkup(createElement(CommentThread, {
+    comments: [item], members: [user], user, draftPrefix: "test",
+    onReply: noop, onRetry: noop, onLike: noop, onEdit: noop, onDelete: noop, onDiscard: noop, onReport: noop,
+  }));
+  assert.doesNotMatch(render(comment), /Supprimer/);
+  assert.match(render({ ...comment, hasPendingReport: true }), /Supprimer/);
+  assert.match(render({ ...comment, authorId: user.id }), /Supprimer/);
+  assert.match(render(comment), /Signaler/);
 });
