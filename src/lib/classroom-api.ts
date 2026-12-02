@@ -1,4 +1,5 @@
 import { classrooms, forumPosts, modules } from "@/mocks/classroom";
+import { members } from "@/mocks/members";
 import type { Author } from "@/types";
 import type { CourseModule, ForumAttachment, ForumComment, ForumPost } from "@/types/classroom";
 
@@ -35,6 +36,15 @@ export const classroomApi = {
     const classroom = classrooms.find((item) => item.id === classroomId);
     if (!classroom) throw new Error("Salle de classe introuvable.");
     return copy(classroom);
+  },
+
+  async getClassroomMembers(classroomId: string) {
+    await wait(200);
+    const position = classrooms.findIndex((item) => item.id === classroomId);
+    if (position < 0) throw new Error("Salle de classe introuvable.");
+    // Mock : chaque salle inscrit un sous-ensemble différent des membres de l'espace.
+    const students = members.filter((_, index) => (index + position) % 3 !== 0);
+    return copy({ teacher: classrooms[position].teacher, students });
   },
 
   async getAllModules() {

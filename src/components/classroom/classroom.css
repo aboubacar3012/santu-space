@@ -110,7 +110,7 @@
 }
 .classroom-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   margin-bottom: 16px;
   border-radius: 14px;
@@ -130,6 +130,15 @@
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow);
+}
+.classroom-teacher-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.classroom-teacher-card small {
+  display: block;
 }
 .classroom-layout {
   display: grid;

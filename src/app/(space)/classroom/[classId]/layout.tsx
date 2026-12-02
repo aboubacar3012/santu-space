@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, MessagesSquare } from "lucide-react";
+import { ArrowLeft, BookOpen, MessagesSquare, Users } from "lucide-react";
 import { ClassroomAside } from "@/components/classroom/ClassroomAside";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
@@ -22,6 +22,7 @@ export default function ClassroomLayout({ children }: { children: ReactNode }) {
   const tabs = [
     { href: base, label: fr.classroom.tabs.courses, icon: BookOpen, active: pathname === base },
     { href: `${base}/forum`, label: fr.classroom.tabs.forum, icon: MessagesSquare, active: pathname === `${base}/forum` },
+    { href: `${base}/members`, label: fr.classroom.tabs.members, icon: Users, active: pathname === `${base}/members` },
   ];
 
   if (query.isPending) return <Loader className="page-loader" label={fr.state.loading} />;
@@ -62,10 +63,14 @@ export default function ClassroomLayout({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
-      <div className="classroom-layout">
-        <ClassroomAside classroom={classroom} />
+      {tabs[0].active ? (
+        <div className="classroom-layout">
+          <ClassroomAside classroom={classroom} />
+          <div className="classroom-main">{children}</div>
+        </div>
+      ) : (
         <div className="classroom-main">{children}</div>
-      </div>
+      )}
     </section>
   );
 }

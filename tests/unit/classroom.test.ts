@@ -70,3 +70,11 @@ test("resumeLesson propose la première leçon non terminée", () => {
   assert.equal(next.started, true);
   assert.equal(next.lesson?.id, lessons[1]?.id ?? lessons[0].id);
 });
+
+test("getClassroomMembers renvoie l'enseignant et des élèves propres à chaque salle", async () => {
+  const [a, b] = await Promise.all([classroomApi.getClassroomMembers(classrooms[0].id), classroomApi.getClassroomMembers(classrooms[1].id)]);
+  assert.equal(a.teacher.id, classrooms[0].teacher.id);
+  assert.ok(a.students.length > 0);
+  assert.notDeepEqual(a.students.map((m) => m.id), b.students.map((m) => m.id));
+  await assert.rejects(classroomApi.getClassroomMembers("inconnue"));
+});
