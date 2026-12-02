@@ -3,13 +3,13 @@ import { mock, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient } from "@tanstack/react-query";
-import { Loader } from "../components/shared/Loader";
-import { Upcoming } from "../components/shared/Upcoming";
-import { CommentThread } from "../components/comments/CommentThread";
-import { fr } from "../i18n/fr";
-import { queries, updatePostCaches } from "./queries";
-import { resolveAuthor } from "./utils";
-import type { Comment, Member, Post } from "../types";
+import { Loader } from "../../src/components/shared/Loader";
+import { Upcoming } from "../../src/components/shared/Upcoming";
+import { CommentThread } from "../../src/components/comments/CommentThread";
+import { fr } from "../../src/i18n/fr";
+import { queries, updatePostCaches } from "../../src/lib/queries";
+import { resolveAuthor } from "../../src/lib/utils";
+import type { Comment, Member, Post } from "../../src/types";
 
 test("les lectures simultanées partagent le cache et son invalidation recharge les données", async (t) => {
   const previous = process.env.NEXT_PUBLIC_COMMUNITY_ID;

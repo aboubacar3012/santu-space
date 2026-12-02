@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
-import { api } from "./api";
+import { api } from "../../src/lib/api";
 
 test("le fil utilise la session et toutes les pages fournies par l'API", async (t) => {
   const previous = process.env.NEXT_PUBLIC_COMMUNITY_ID;

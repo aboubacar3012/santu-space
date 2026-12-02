@@ -107,9 +107,12 @@ uniquement en production.
 
 ## Vérification
 
+Les tests unitaires sont dans `tests/unit/` et les tests d'intégration dans
+`tests/integration/`. `npm test` exécute uniquement les tests unitaires.
+
 ```bash
 npm run lint
-npm test
+npm run test:unit
 npm run build
 node --env-file=.env --import tsx --test tests/integration/database.test.ts
 ```

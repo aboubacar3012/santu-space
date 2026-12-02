@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Prisma } from "@prisma/client";
-import { apiError, parseJson } from "./api-response";
-import { postSchema, commentSchema, profileSchema } from "./schemas";
-import { memberDto } from "./serializers";
-import { assertCategoryOwnership, assertUniqueCategoryIds } from "./category-access";
-import { authIpAddressHeaders } from "../auth";
+import { apiError, parseJson } from "../../src/lib/server/api-response";
+import { postSchema, commentSchema, profileSchema } from "../../src/lib/server/schemas";
+import { memberDto } from "../../src/lib/server/serializers";
+import { assertCategoryOwnership, assertUniqueCategoryIds } from "../../src/lib/server/category-access";
+import { authIpAddressHeaders } from "../../src/lib/auth";
 import { spawnSync } from "node:child_process";
 
 test("refuse un corps JSON mal formé avec une erreur client", async () => {
