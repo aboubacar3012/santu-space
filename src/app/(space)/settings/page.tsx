@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -10,14 +10,12 @@ import {
   FolderKanban,
   LayoutDashboard,
   ListTree,
-  MessageCircle,
   Plus,
   Save,
   Settings2,
   ShieldAlert,
   Trash2,
   Users,
-  FileText,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +30,18 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { Loader } from "@/components/shared/Loader";
 import { Upcoming } from "@/components/shared/Upcoming";
 import { AdminManagement } from "@/components/admin/AdminManagement";
+
+const sections = ["admin-overview", "admin-members", "admin-general", "admin-categories", "admin-reports"] as const;
+
+function subscribeSection(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+
+function selectedSection() {
+  const hash = window.location.hash.slice(1);
+  return sections.find((item) => item === hash) ?? "admin-overview";
+}
 
 export default function SettingsPage() {
   const {
@@ -51,26 +61,20 @@ export default function SettingsPage() {
   const [categoryName, setCategoryName] = useState("");
   const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
   const [destinationCategory, setDestinationCategory] = useState("");
-  const [section, setSection] = useState("admin-overview");
+  const section = useSyncExternalStore(subscribeSection, selectedSection, () => "admin-overview");
+  const navRef = useRef<HTMLElement>(null);
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (currentUser.role !== "admin") return;
-    const targets = ["admin-overview", "admin-members", "admin-posts", "admin-comments", "admin-general", "admin-categories", "admin-reports"]
-      .map((id) => document.getElementById(id))
-      .filter((node): node is HTMLElement => Boolean(node));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setSection(visible.target.id);
-      },
-      { rootMargin: "-20% 0px -60% 0px" },
-    );
-    targets.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, [currentUser.role]);
+    const nav = navRef.current;
+    if (!nav || !window.matchMedia("(max-width: 600px)").matches) return;
+    const active = nav.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!active) return;
+    const bounds = nav.getBoundingClientRect();
+    const link = active.getBoundingClientRect();
+    if (link.left < bounds.left) nav.scrollLeft += link.left - bounds.left;
+    else if (link.right > bounds.right) nav.scrollLeft += link.right - bounds.right;
+  }, [section]);
 
   if (currentUser.role !== "admin") return <EmptyState title={fr.settings.adminOnly} />;
 
@@ -194,7 +198,7 @@ export default function SettingsPage() {
               <small>{fr.settings.adminArea}</small>
             </div>
           </div>
-          <nav aria-label={fr.settings.navigation}>
+          <nav ref={navRef} aria-label={fr.settings.navigation}>
             <a
               href="#admin-overview"
               className={section === "admin-overview" ? "active" : undefined}
@@ -210,22 +214,6 @@ export default function SettingsPage() {
             >
               <Users size={17} />
               {fr.admin.members}
-            </a>
-            <a
-              href="#admin-posts"
-              className={section === "admin-posts" ? "active" : undefined}
-              aria-current={section === "admin-posts" ? "location" : undefined}
-            >
-              <FileText size={17} />
-              {fr.admin.posts}
-            </a>
-            <a
-              href="#admin-comments"
-              className={section === "admin-comments" ? "active" : undefined}
-              aria-current={section === "admin-comments" ? "location" : undefined}
-            >
-              <MessageCircle size={17} />
-              {fr.admin.comments}
             </a>
             <a
               href="#admin-general"
@@ -261,7 +249,7 @@ export default function SettingsPage() {
           </div>
         </aside>
         <div className="settings-main admin-main">
-          <section id="admin-overview" className="admin-overview">
+          {section === "admin-overview" ? <section id="admin-overview" className="admin-overview">
             <Card>
               <span className="admin-stat-icon">
                 <Users size={19} />
@@ -293,9 +281,9 @@ export default function SettingsPage() {
                 <small>{fr.settings.pendingReports}</small>
               </div>
             </Card>
-          </section>
-          <AdminManagement currentUserId={currentUser.id} />
-          <Card id="admin-general" className="settings-card linkup-card">
+          </section> : null}
+          {section === "admin-members" ? <AdminManagement currentUserId={currentUser.id} section="members" /> : null}
+          {section === "admin-general" ? <Card id="admin-general" className="settings-card linkup-card">
             <div className="settings-card-heading">
               <span>
                 <Settings2 size={18} />
@@ -335,8 +323,8 @@ export default function SettingsPage() {
                 {saving ? fr.post.sending : fr.actions.save}
               </Button>
             </form>
-          </Card>
-          <Card id="admin-categories" className="settings-card linkup-card">
+          </Card> : null}
+          {section === "admin-categories" ? <Card id="admin-categories" className="settings-card linkup-card">
             <div className="settings-card-heading">
               <span>
                 <ListTree size={18} />
@@ -428,7 +416,8 @@ export default function SettingsPage() {
                 {fr.actions.add}
               </Button>
             </div>
-          </Card>
+          </Card> : null}
+          {section === "admin-reports" ? <>
           <Card id="admin-reports" className="reports-card linkup-card">
             <div className="settings-card-heading">
               <span>
@@ -476,6 +465,8 @@ export default function SettingsPage() {
               <p className="report-empty">{fr.settings.noReports}</p>
             )}
           </Card>
+          <AdminManagement currentUserId={currentUser.id} section="content" />
+          </> : null}
         </div>
       </div>
     </section>

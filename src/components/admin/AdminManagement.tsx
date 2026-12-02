@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Loader } from "@/components/shared/Loader";
 import { useToast } from "@/components/shared/Toast";
+import { InviteMembers } from "@/components/admin/InviteMembers";
 
 function AdminList<T>({ id, title, page, setPage, query, empty, renderItem }: {
   id: string;
@@ -38,16 +39,16 @@ function AdminList<T>({ id, title, page, setPage, query, empty, renderItem }: {
   );
 }
 
-export function AdminManagement({ currentUserId }: { currentUserId: string }) {
+export function AdminManagement({ currentUserId, section }: { currentUserId: string; section: "members" | "content" }) {
   const [memberPage, setMemberPage] = useState(1);
   const [postPage, setPostPage] = useState(1);
   const [commentPage, setCommentPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const client = useQueryClient();
   const { showToast } = useToast();
-  const members = useQuery({ ...queries.adminMembers(memberPage), refetchInterval: 30_000 });
-  const posts = useQuery(queries.adminPosts(postPage));
-  const comments = useQuery(queries.adminComments(commentPage));
+  const members = useQuery({ ...queries.adminMembers(memberPage), enabled: section === "members", refetchInterval: 30_000 });
+  const posts = useQuery({ ...queries.adminPosts(postPage), enabled: section === "content" });
+  const comments = useQuery({ ...queries.adminComments(commentPage), enabled: section === "content" });
 
   async function mutate(action: () => Promise<void>, keys: string[][], message: string) {
     setBusy(true);
@@ -138,9 +139,17 @@ export function AdminManagement({ currentUserId }: { currentUserId: string }) {
 
   return (
     <>
-      <AdminList id="admin-members" title={fr.admin.members} page={memberPage} setPage={setMemberPage} query={members} empty={fr.admin.noMembers} renderItem={member} />
-      <AdminList id="admin-posts" title={fr.admin.posts} page={postPage} setPage={setPostPage} query={posts} empty={fr.admin.noPosts} renderItem={post} />
-      <AdminList id="admin-comments" title={fr.admin.comments} page={commentPage} setPage={setCommentPage} query={comments} empty={fr.admin.noComments} renderItem={comment} />
+      {section === "members" ? (
+        <>
+          <AdminList id="admin-members" title={fr.admin.members} page={memberPage} setPage={setMemberPage} query={members} empty={fr.admin.noMembers} renderItem={member} />
+          <InviteMembers />
+        </>
+      ) : (
+        <>
+          <AdminList id="admin-posts" title={fr.admin.posts} page={postPage} setPage={setPostPage} query={posts} empty={fr.admin.noPosts} renderItem={post} />
+          <AdminList id="admin-comments" title={fr.admin.comments} page={commentPage} setPage={setCommentPage} query={comments} empty={fr.admin.noComments} renderItem={comment} />
+        </>
+      )}
     </>
   );
 }

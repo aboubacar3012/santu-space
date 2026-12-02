@@ -10,6 +10,7 @@ export const queries = {
   post: (postId: string, userId: string) => queryOptions({ queryKey: ["post", postId, userId] as const, queryFn: () => api.getPost(postId, userId) }),
   comments: (postId: string) => queryOptions({ queryKey: ["comments", postId] as const, queryFn: () => api.getComments(postId) }),
   notifications: () => queryOptions({ queryKey: ["notifications"] as const, queryFn: api.getNotifications }),
+  invitations: () => queryOptions({ queryKey: ["invitations"] as const, queryFn: api.getInvitations }),
   reports: () => queryOptions({ queryKey: ["reports"] as const, queryFn: api.getReports }),
   adminMembers: (page: number) => queryOptions({ queryKey: ["admin", "members", page] as const, queryFn: () => api.getAdminMembers(page) }),
   adminPosts: (page: number) => queryOptions({ queryKey: ["admin", "posts", page] as const, queryFn: () => api.getAdminPosts(page) }),

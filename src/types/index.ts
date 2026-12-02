@@ -121,3 +121,12 @@ export type AdminComment = {
 };
 
 export type AdminPage<T> = { items: T[]; hasMore: boolean };
+
+export type Invitee = { id: string; firstName: string; lastName: string; bio: string | null; email: string | null; joinedAt: string };
+export type CommunityInvitation = {
+  id: string;
+  role: AdminMember["role"];
+  createdAt: string;
+  community: { id: string; name: string };
+  inviter: { firstName: string; lastName: string };
+};

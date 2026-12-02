@@ -26,7 +26,9 @@ BETTER_AUTH_URL="http://localhost:3000"
 BETTER_AUTH_SECRET="secret-aleatoire-unique-de-32-caracteres-minimum"
 ```
 
-Les deux identifiants de communauté doivent être identiques. Générer un secret
+Les deux identifiants désignent Santu Space, l'unique communauté par défaut ;
+ils doivent être identiques et correspondent à une communauté existante.
+Générer un secret
 aléatoire, par exemple avec `openssl rand -base64 32`, et ne jamais le partager.
 Une modification du secret invalide les sessions existantes. Ne pas utiliser
 de vraies données de production pour le développement ou les tests.
@@ -94,9 +96,16 @@ d'éviter les doublons, même après suppression d'un contenu. La présence indi
 une activité au cours des cinq dernières minutes, et non une connexion garantie.
 Le sélecteur propose uniquement les communautés dont le compte est membre.
 
-Les nouveaux comptes peuvent se connecter, mais leur accès à la communauté
-reste en attente jusqu'à validation par un administrateur. Dans l'espace
-administrateur, les membres peuvent être approuvés, retirés ou changer de rôle.
+Les nouveaux comptes rejoignent immédiatement la communauté Santu Space
+configurée. Les demandes antérieures en attente restent à valider. Chaque rôle
+appartient à une adhésion : une personne peut donc être administratrice dans
+une communauté et simple membre dans une autre.
+
+Un administrateur peut rechercher les membres actifs de Santu Space et les
+inviter dans sa communauté avec un rôle. La personne accepte ou refuse depuis
+les notifications ; l'adhésion n'est créée qu'après acceptation. Une invitation
+en attente reste valable jusqu'à sa réponse, même si son auteur change de rôle.
+Dans l'espace administrateur, les membres peuvent être approuvés, retirés ou changer de rôle.
 La suppression de modération d'une publication ou d'un commentaire exige un
 signalement en attente visant ce contenu ; les auteurs peuvent toujours
 supprimer leurs propres contenus. La suppression d'une publication entraîne celle

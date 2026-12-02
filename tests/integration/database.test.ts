@@ -72,10 +72,10 @@ test("connexion obligatoire, inscription, droits et expiration glissante", async
     const cookie = signup.headers.getSetCookie().find((item) => item.includes("session_token="))?.split(";")[0];
     assert.ok(cookie);
     const headers = { cookie, origin, "content-type": "application/json" };
-    assert.equal(membership?.approved, false);
-    assert.equal((await getCommunity(new Request(`${origin}/api/communities/${communityId}`, { headers }), communityParams)).status, 403);
-    assert.deepEqual(await (await getCommunities(new Request(`${origin}/api/communities`, { headers }))).json(), []);
-    await prisma.membership.update({ where: { userId_communityId: { userId, communityId } }, data: { approved: true } });
+    assert.equal(membership?.approved, true);
+    assert.equal((await getCommunity(new Request(`${origin}/api/communities/${communityId}`, { headers }), communityParams)).status, 200);
+    assert.ok((await (await getCommunities(new Request(`${origin}/api/communities`, { headers }))).json())
+      .some((space: { id: string }) => space.id === communityId));
     const secondSignup = await auth.handler(new Request(`${origin}/api/auth/sign-up/email`, {
       method: "POST", headers: { origin, "content-type": "application/json" },
       body: JSON.stringify({ email: secondEmail, password, name: "Autre Membre", firstName: "Autre", lastName: "Membre" }),

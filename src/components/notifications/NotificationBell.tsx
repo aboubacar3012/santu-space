@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bell, Heart, MessageCircle, AtSign } from "lucide-react";
 import { type MouseEvent } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queries } from "@/lib/queries";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -14,10 +14,11 @@ import { focusPost } from "@/lib/focus-post";
 import type { AppNotification } from "@/types";
 import { useToast } from "@/components/shared/Toast";
 import { useDismissibleMenu } from "@/components/shared/useDismissibleMenu";
+import { InvitationList } from "@/components/community/InvitationList";
 
 const icons = { reply: MessageCircle, mention: AtSign, like: Heart };
 
-export function NotificationBell({ items }: { items: AppNotification[] }) {
+export function NotificationBell({ items, error = false }: { items: AppNotification[]; error?: boolean }) {
   const { members } = useCommunity();
   const client = useQueryClient();
   const setItems = (next: AppNotification[]) => {
@@ -28,7 +29,9 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
   const { menuRef, onToggle, close } = useDismissibleMenu();
   const router = useRouter();
   const { showToast } = useToast();
+  const invitations = useQuery({ ...queries.invitations(), refetchInterval: 30_000, refetchOnWindowFocus: true });
   const unread = items.filter((item) => !item.read).length;
+  const badge = unread + (invitations.data?.length ?? 0);
 
   async function markAllRead() {
     try { setItems(await api.markNotificationsRead()); }
@@ -50,10 +53,10 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
     <details ref={menuRef} onToggle={onToggle} className="menu notification-menu">
       <summary
         className="icon-button"
-        aria-label={`${fr.notifications.title}, ${unread} ${fr.notifications.unread}`}
+        aria-label={`${fr.notifications.title}, ${unread} ${fr.notifications.unread}, ${invitations.data?.length ?? 0} ${fr.invitations.title}`}
       >
         <Bell size={20} aria-hidden="true" />
-        {unread ? <span className="notification-badge">{unread}</span> : null}
+        {badge ? <span className="notification-badge">{badge}</span> : null}
       </summary>
       <div className="menu-popover notification-popover">
         <div className="popover-heading">
@@ -66,6 +69,8 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
           </button>
         </div>
         <div className="notification-list">
+          <InvitationList />
+          {error ? <p role="alert">{fr.state.error}</p> : null}
           {items.map((item) => {
             const actor = members.find((member) => member.id === item.actorId);
             const Icon = icons[item.type];
@@ -87,7 +92,7 @@ export function NotificationBell({ items }: { items: AppNotification[] }) {
               </Link>
             );
           })}
-          {!items.length ? <p>{fr.notifications.empty}</p> : null}
+          {!items.length && !error ? <p>{fr.notifications.empty}</p> : null}
         </div>
       </div>
     </details>

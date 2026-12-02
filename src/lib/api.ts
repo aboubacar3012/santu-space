@@ -1,4 +1,4 @@
-import type { AdminComment, AdminMember, AdminPage, AdminPost, AppNotification, Category, Comment, Community, Member, Post, Report } from "@/types";
+import type { AdminComment, AdminMember, AdminPage, AdminPost, AppNotification, Category, Comment, Community, CommunityInvitation, Invitee, Member, Post, Report } from "@/types";
 
 function communityId() {
   const id = typeof window === "undefined"
@@ -104,6 +104,12 @@ export const api = {
   getAdminMembers: async (page: number) => remote<AdminPage<AdminMember>>(`${adminPath()}/members?page=${page}`),
   getAdminPosts: async (page: number) => remote<AdminPage<AdminPost>>(`${adminPath()}/content?type=posts&page=${page}`),
   getAdminComments: async (page: number) => remote<AdminPage<AdminComment>>(`${adminPath()}/content?type=comments&page=${page}`),
+  searchInvitees: async (query: string) => remote<Invitee[]>(`${adminPath()}/invitees?${new URLSearchParams({ q: query })}`),
+  inviteMember: async (userId: string, role: AdminMember["role"]) =>
+    remote<void>(`${adminPath()}/invitations`, { method: "POST", body: JSON.stringify({ userId, role }) }),
+  getInvitations: async () => remote<CommunityInvitation[]>("/api/invitations"),
+  respondToInvitation: async (id: string, action: "accept" | "decline") =>
+    remote<void>(`/api/invitations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ action }) }),
   updateAdminMember: async (userId: string, input: { action: "approve" } | { action: "role"; role: AdminMember["role"] }) =>
     remote<void>(`${adminPath()}/members/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify(input) }),
   removeAdminMember: async (userId: string) =>

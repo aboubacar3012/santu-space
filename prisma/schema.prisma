@@ -25,6 +25,12 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum CommunityInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 enum InvitationStatus {
   PENDING
   ACCEPTED
@@ -69,6 +75,8 @@ model User {
   sessions          Session[]
   accounts          Account[]
   mutationReceipts  MutationReceipt[]
+  communityInvitationsSent     CommunityInvitation[] @relation("CommunityInviter")
+  communityInvitationsReceived CommunityInvitation[] @relation("CommunityInvitee")
 
   classesCreated      Classe[]
   classeMemberships   ClasseMember[]
@@ -167,6 +175,7 @@ model Community {
   posts         Post[]
   reports       Report[]
   notifications Notification[]
+  invitations   CommunityInvitation[]
   classes       Classe[]
   modules       Module[]
 
@@ -188,6 +197,24 @@ model Membership {
   @@index([communityId, role])
   @@index([communityId, approved])
   @@map("memberships")
+}
+
+model CommunityInvitation {
+  id          String                    @id @default(uuid())
+  communityId String                    @map("community_id")
+  inviterId   String                    @map("inviter_id")
+  inviteeId   String                    @map("invitee_id")
+  role        MembershipRole
+  status      CommunityInvitationStatus @default(PENDING)
+  createdAt   DateTime                  @default(now()) @map("created_at")
+  respondedAt DateTime?                 @map("responded_at")
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  inviter   User      @relation("CommunityInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  invitee   User      @relation("CommunityInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@index([inviteeId, status, createdAt])
+  @@map("community_invitations")
 }
 
 model Category {

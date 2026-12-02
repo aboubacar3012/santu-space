@@ -69,6 +69,7 @@ test("les lectures et mutations ciblent l'espace sélectionné dans l'onglet", a
     if (previousStorage) Object.defineProperty(globalThis, "sessionStorage", previousStorage);
     else Reflect.deleteProperty(globalThis, "sessionStorage");
   });
+
   const paths: string[] = [];
   mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
     paths.push(String(input));
@@ -84,5 +85,35 @@ test("les lectures et mutations ciblent l'espace sélectionné dans l'onglet", a
     "/api/notifications?communityId=space-one",
     "/api/admin/communities/space-two/reports",
     "/api/communities/space-two/search?q=texte",
+  ]);
+});
+
+test("les invitations ciblent la communauté sélectionnée et les réponses le compte invité", async (t) => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+  Object.defineProperty(globalThis, "window", { value: {}, configurable: true });
+  Object.defineProperty(globalThis, "sessionStorage", { value: { getItem: () => "espace-2" }, configurable: true });
+  t.after(() => {
+    mock.restoreAll();
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+    if (previousStorage) Object.defineProperty(globalThis, "sessionStorage", previousStorage);
+    else Reflect.deleteProperty(globalThis, "sessionStorage");
+  });
+  const calls: { path: string; method: string; body: string | null }[] = [];
+  mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push({ path: String(input), method: init?.method ?? "GET", body: typeof init?.body === "string" ? init.body : null });
+    if (init?.method === "PATCH") return new Response(null, { status: 204 });
+    return Response.json([]);
+  });
+  await api.searchInvitees("Aïcha Diallo");
+  await api.inviteMember("user-1", "ADMIN");
+  await api.getInvitations();
+  await api.respondToInvitation("invitation-1", "accept");
+  assert.deepEqual(calls, [
+    { path: "/api/admin/communities/espace-2/invitees?q=A%C3%AFcha+Diallo", method: "GET", body: null },
+    { path: "/api/admin/communities/espace-2/invitations", method: "POST", body: JSON.stringify({ userId: "user-1", role: "ADMIN" }) },
+    { path: "/api/invitations", method: "GET", body: null },
+    { path: "/api/invitations/invitation-1", method: "PATCH", body: JSON.stringify({ action: "accept" }) },
   ]);
 });

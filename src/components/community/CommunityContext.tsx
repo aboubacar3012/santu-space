@@ -10,6 +10,7 @@ import { Loader } from "@/components/shared/Loader";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { useToast } from "@/components/shared/Toast";
+import { InvitationList } from "@/components/community/InvitationList";
 
 type CommunityData = {
   community: Community;
@@ -53,6 +54,7 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
       <section className="auth-card">
         <h1>{fr.community.accessPendingTitle}</h1>
         <p>{fr.community.accessPendingDescription}</p>
+        <InvitationList />
         <Button variant="secondary" onClick={() => void listQuery.refetch()}>{fr.actions.retry}</Button>
         <Button variant="ghost" onClick={() => {
           void authClient.signOut().then(({ error }) => {

@@ -53,7 +53,7 @@ export function AppHeader() {
           {notifications.data ? (
             <NotificationBell items={notifications.data} />
           ) : notifications.isError ? (
-            <span role="alert" title={fr.state.error}><Bell size={20} /></span>
+            <NotificationBell items={[]} error />
           ) : (
             <Loader className="icon-button skeleton-notification">
               <Bell size={20} />

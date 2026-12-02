@@ -15,6 +15,11 @@ import { POST as reportComment } from "../../src/app/api/comments/[commentId]/re
 import { PATCH as reviewReport } from "../../src/app/api/admin/reports/[reportId]/route";
 import { GET as getComments } from "../../src/app/api/posts/[postId]/comments/route";
 import { GET as getPost } from "../../src/app/api/posts/[postId]/route";
+import { GET as searchInvitees } from "../../src/app/api/admin/communities/[communityId]/invitees/route";
+import { POST as inviteMember } from "../../src/app/api/admin/communities/[communityId]/invitations/route";
+import { GET as listInvitations } from "../../src/app/api/invitations/route";
+import { PATCH as respondToInvitation } from "../../src/app/api/invitations/[invitationId]/route";
+import { GET as getProfile } from "../../src/app/api/profile/route";
 
 const communityId = process.env.SANTU_COMMUNITY_ID;
 const origin = process.env.BETTER_AUTH_URL;
@@ -54,6 +59,9 @@ test("les administrateurs valident, gèrent et retirent les membres et modèrent
     });
     await prisma.membership.update({
       where: { userId_communityId: { userId: member.id, communityId } }, data: { approved: true },
+    });
+    await prisma.membership.update({
+      where: { userId_communityId: { userId: pending.id, communityId } }, data: { approved: false },
     });
     const memberParams = (userId: string) => ({ params: Promise.resolve({ communityId, userId }) });
     const patch = (actor: typeof admin, target: string, body: object) => updateMember(
@@ -144,6 +152,7 @@ test("les administrateurs valident, gèrent et retirent les membres et modèrent
     assert.equal((await removeMember(new Request(`${origin}/api/admin/communities/${foreign.id}/members/${member.id}`, {
       method: "DELETE", headers: admin.headers,
     }), { params: Promise.resolve({ communityId: foreign.id, userId: member.id }) })).status, 403);
+    await prisma.membership.delete({ where: { userId_communityId: { userId: member.id, communityId: foreign.id } } });
     const reportResponse = await reportPost(new Request(`${origin}/api/posts/${post.id}/reports`, {
       method: "POST", headers: member.headers, body: JSON.stringify({ reason: "Publication à examiner" }),
     }), postParams);
@@ -166,7 +175,48 @@ test("les administrateurs valident, gèrent et retirent les membres et modèrent
     await prisma.membership.createMany({ data: [
       { communityId: foreign.id, userId: admin.id, role: "ADMIN" },
       { communityId: foreign.id, userId: secondAdmin.id, role: "ADMIN" },
+      { communityId: foreign.id, userId: pending.id, role: "MODERATOR" },
     ] });
+    const foreignParams = { params: Promise.resolve({ communityId: foreign.id }) };
+    const search = (actor: typeof admin) => searchInvitees(new Request(
+      `${origin}/api/admin/communities/${foreign.id}/invitees?q=Test`, { headers: actor.headers },
+    ), foreignParams);
+    const invite = (actor: typeof admin) => inviteMember(new Request(
+      `${origin}/api/admin/communities/${foreign.id}/invitations`, {
+        method: "POST", headers: actor.headers, body: JSON.stringify({ userId: member.id, role: "ADMIN" }),
+      },
+    ), foreignParams);
+    assert.equal((await search(pending)).status, 403);
+    assert.equal((await invite(pending)).status, 403);
+    assert.ok((await (await search(admin)).json()).some((person: { id: string }) => person.id === member.id));
+    const firstInvitation = await invite(admin);
+    assert.equal(firstInvitation.status, 201);
+    const firstId = (await firstInvitation.json()).id as string;
+    assert.equal((await invite(admin)).status, 409);
+    assert.equal((await (await listInvitations(new Request(`${origin}/api/invitations`, { headers: admin.headers }))).json()).some((item: { id: string }) => item.id === firstId), false);
+    assert.equal((await (await listInvitations(new Request(`${origin}/api/invitations`, { headers: member.headers }))).json()).some((item: { id: string }) => item.id === firstId), true);
+    const respond = (actor: typeof admin, id: string, action: "accept" | "decline") => respondToInvitation(
+      new Request(`${origin}/api/invitations/${id}`, { method: "PATCH", headers: actor.headers, body: JSON.stringify({ action }) }),
+      { params: Promise.resolve({ invitationId: id }) },
+    );
+    assert.equal((await respond(secondAdmin, firstId, "accept")).status, 404);
+    assert.equal((await respond(member, firstId, "decline")).status, 204);
+    assert.equal(await prisma.membership.findUnique({ where: { userId_communityId: { userId: member.id, communityId: foreign.id } } }), null);
+    assert.equal((await respond(member, firstId, "accept")).status, 409);
+    const secondInvitation = await invite(admin);
+    assert.equal(secondInvitation.status, 201);
+    const secondId = (await secondInvitation.json()).id as string;
+    const responses = await Promise.all([respond(member, secondId, "accept"), respond(member, secondId, "accept")]);
+    assert.equal(responses.filter((response) => response.status === 204).length, 1);
+    assert.equal(responses.filter((response) => response.status === 409).length, 1);
+    assert.equal((await prisma.membership.findUniqueOrThrow({ where: { userId_communityId: { userId: member.id, communityId: foreign.id } } })).role, "ADMIN");
+    const defaultProfile = await getProfile(new Request(`${origin}/api/profile?communityId=${communityId}`, { headers: member.headers }));
+    const foreignProfile = await getProfile(new Request(`${origin}/api/profile?communityId=${foreign.id}`, { headers: member.headers }));
+    assert.equal((await defaultProfile.json()).role, "member");
+    assert.equal((await foreignProfile.json()).role, "admin");
+    assert.equal((await getMembers(new Request(`${origin}/api/admin/communities/${communityId}/members`, { headers: member.headers }), communityParams)).status, 403);
+    assert.equal((await getMembers(new Request(`${origin}/api/admin/communities/${foreign.id}/members`, { headers: member.headers }), foreignParams)).status, 200);
+    await prisma.membership.update({ where: { userId_communityId: { userId: member.id, communityId: foreign.id } }, data: { role: "MEMBER" } });
     const removeForeign = (actor: typeof admin, target: string) => removeMember(
       new Request(`${origin}/api/admin/communities/${foreign.id}/members/${target}`, { method: "DELETE", headers: actor.headers }),
       { params: Promise.resolve({ communityId: foreign.id, userId: target }) },

@@ -25,7 +25,10 @@ async function main() {
 
 main()
   .catch((error: unknown) => {
-    console.error("Échec de création de l'administrateur :", error instanceof Error ? error.name : "erreur inconnue");
+    console.error(
+      "Échec de création de l'administrateur :",
+      error instanceof Error ? error.name : "erreur inconnue",
+    );
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AdminManagement } from "../../src/components/admin/AdminManagement";
 import { Loader } from "../../src/components/shared/Loader";
 import { Upcoming } from "../../src/components/shared/Upcoming";
 import { CommentThread } from "../../src/components/comments/CommentThread";
@@ -66,6 +67,22 @@ test("le loader annonce le chargement avec ou sans skeleton", () => {
   assert.match(plain, /class="loader-ring" aria-hidden="true"/);
   assert.doesNotMatch(skeleton, /class="loader-ring"/);
   assert.match(skeleton, /class="sr-only">Chargement/);
+});
+
+test("les outils administrateur affichent seulement la section demandée", () => {
+  const client = new QueryClient();
+  const render = (section: "members" | "content") => renderToStaticMarkup(
+    createElement(QueryClientProvider, { client },
+      createElement(AdminManagement, { currentUserId: "user", section })),
+  );
+  const members = render("members");
+  assert.match(members, /Demandes et membres/);
+  assert.match(members, /Inviter des membres de Santu Space/);
+  assert.doesNotMatch(members, /<h2>Publications<\/h2>|<h2>Commentaires<\/h2>/);
+  const content = render("content");
+  assert.match(content, /<h2>Publications<\/h2>/);
+  assert.match(content, /<h2>Commentaires<\/h2>/);
+  assert.doesNotMatch(content, /Demandes et membres|Inviter des membres de Santu Space/);
 });
 
 test("les fonctionnalités à venir sont masquées en production", (t) => {

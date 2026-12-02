@@ -437,6 +437,20 @@ summary::-webkit-details-marker {
   max-height: 440px;
   overflow: auto;
 }
+.invitation-list {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.invitation-list h3, .invitation-list p {
+  margin: 0;
+}
+.invitation-item {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
 .notification-list > a {
   position: relative;
   display: flex;
@@ -3242,20 +3256,95 @@ summary::-webkit-details-marker {
     width: 100%;
   }
   .admin-dashboard {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .settings-page > .standard-page-heading {
+    margin-bottom: 14px;
+  }
+  .settings-page > .standard-page-heading .page-icon,
+  .settings-page > .standard-page-heading .eyebrow,
+  .settings-page > .standard-page-heading > div > p:last-child {
+    display: none;
+  }
+  .settings-page > .standard-page-heading h1 {
+    margin: 0;
+    font-size: 23px;
   }
   .admin-nav {
     position: static;
+    min-width: 0;
     max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
   }
-  .admin-list-actions select {
-    font-size: 16px;
+  .admin-nav-brand,
+  .admin-nav-account {
+    display: none;
   }
   .admin-nav nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 2px 2px 6px;
+    scrollbar-width: thin;
+  }
+  .admin-nav nav a {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .admin-nav nav a.active {
+    border-color: var(--brand);
+  }
+  .admin-nav nav a > span {
+    margin-left: 0;
+  }
+  .admin-main {
+    gap: 12px;
+  }
+  .admin-list-row {
+    gap: 8px;
+  }
+  .admin-list .admin-list-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+  }
+  .admin-list .admin-list-actions select {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+  }
+  .admin-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .admin-pagination .button {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .category-manager-row {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  .category-manager-row input,
+  .add-category input {
+    min-width: 0;
+  }
+  .category-manager-row > button {
+    width: 44px;
+    height: 44px;
   }
   .admin-overview {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .admin-overview > .card {
@@ -3264,7 +3353,7 @@ summary::-webkit-details-marker {
     gap: 8px;
     padding: 12px;
   }
-  .admin-nav-account {
-    display: none;
+  .admin-overview > .card:last-child {
+    grid-column: 1 / -1;
   }
 }
