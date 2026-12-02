@@ -18,8 +18,8 @@ test("les publications respectent les limites et normalisent leur contenu", () =
   assert.equal(postSchema.safeParse({ ...valid, title: "a".repeat(181) }).success, false);
   assert.equal(postSchema.safeParse({ ...valid, content: "a".repeat(10_001) }).success, false);
   assert.equal(postSchema.safeParse({ ...valid, categoryId: "" }).success, false);
-  assert.equal(postSchema.safeParse({ ...valid, attachmentUrl: "pas-une-url" }).success, false);
-  assert.equal(postSchema.safeParse({ ...valid, attachmentUrl: null }).success, true);
+  assert.equal(postSchema.safeParse({ ...valid, attachment: { key: "", name: "a.pdf" } }).success, false);
+  assert.equal(postSchema.safeParse({ ...valid, attachment: null }).success, true);
   assert.deepEqual(postUpdateSchema.parse({ pinned: true }), { pinned: true });
   assert.equal(postUpdateSchema.safeParse({ pinned: "true" }).success, false);
 });

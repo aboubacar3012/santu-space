@@ -4,6 +4,7 @@ import { requireMembership } from "@/lib/server/auth";
 import { apiError, parseJson } from "@/lib/server/api-response";
 import { postSchema } from "@/lib/server/schemas";
 import { idempotentCreate } from "@/lib/server/idempotency";
+import { verifyUpload } from "@/lib/server/uploads";
 
 export async function GET(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
   try {
@@ -42,10 +43,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ com
     const input = await parseJson(request, postSchema);
     const category = await prisma.category.findFirst({ where: { id: input.categoryId, communityId }, select: { id: true } });
     if (!category) return NextResponse.json({ error: "Catégorie introuvable." }, { status: 422 });
+    const { attachment, ...content } = input;
+    const file = attachment ? await verifyUpload(attachment.key, "post-attachment", communityId, userId) : null;
     const post = await prisma.$transaction(async (tx) => {
       const include = { category: true, likes: { select: { userId: true } } } as const;
       return idempotentCreate(tx, request, userId, "post", communityId, input,
-        () => tx.post.create({ data: { ...input, id: request.headers.get("Idempotency-Key") ?? undefined, communityId, authorId: userId }, include }),
+        () => tx.post.create({
+          data: {
+            ...content,
+            ...(attachment && file ? { attachmentKey: file.key, attachmentName: attachment.name, attachmentType: file.type, attachmentSize: file.size } : {}),
+            id: request.headers.get("Idempotency-Key") ?? undefined, communityId, authorId: userId,
+          },
+          include,
+        }),
         (id) => tx.post.findUnique({ where: { id }, include }),
       );
     });

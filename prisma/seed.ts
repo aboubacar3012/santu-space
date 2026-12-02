@@ -55,7 +55,6 @@ async function main() {
       categoryId: categoryIds.has(post.categoryId) ? post.categoryId : "general",
       title: post.title,
       content: post.content,
-      attachmentUrl: post.attachment ?? null,
       pinned: post.pinned,
       createdAt: new Date(post.createdAt),
     })) });

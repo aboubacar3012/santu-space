@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Send, Trash2, X } from "lucide-react";
+import { ImagePlus, Paperclip, Send, Trash2, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,12 @@ import type { Category, Member } from "@/types";
 import { postEditorSchema, useDrafts } from "@/lib/drafts";
 import { useCommunity } from "@/components/community/CommunityContext";
 import { useToast } from "@/components/shared/Toast";
+import { SecureUpload } from "@/components/shared/SecureUpload";
+import type { UploadedFile } from "@/lib/upload";
 import { Upcoming } from "@/components/shared/Upcoming";
 
 type Draft = { title: string; content: string; categoryId: string };
+export type PublishInput = Draft & { attachment?: UploadedFile };
 
 export function PostComposer({
   user,
@@ -21,10 +24,11 @@ export function PostComposer({
 }: {
   user: Member;
   categories: Category[];
-  onPublish: (draft: Draft) => Promise<void>;
+  onPublish: (draft: PublishInput) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const [attachment, setAttachment] = useState<UploadedFile | null>(null);
   const { community } = useCommunity();
   const { showToast } = useToast();
   const editor = useDrafts(`santu:editor:post:${community.id}:${user.id}`, postEditorSchema);
@@ -46,8 +50,9 @@ export function PostComposer({
     if (!draft.title.trim() || !draft.content.trim()) return;
     setSending(true);
     try {
-      await onPublish(draft);
+      await onPublish({ ...draft, ...(attachment ? { attachment } : {}) });
       editor.update(() => []);
+      setAttachment(null);
       setOpen(false);
     } catch {
       showToast(fr.feed.draftStorageError);
@@ -118,19 +123,6 @@ export function PostComposer({
                 </option>
               ))}
             </select>
-            <Upcoming>
-              <Button
-                variant="secondary"
-                disabled
-                aria-label={`${fr.actions.attach} — ${fr.community.soon}`}
-                title={`${fr.actions.attach} — ${fr.community.soon}`}
-              >
-                <ImagePlus size={18} aria-hidden="true" />
-                <span className="composer-action-label">
-                  {fr.actions.attach} · {fr.community.soon}
-                </span>
-              </Button>
-            </Upcoming>
             <Button
               variant="ghost"
               disabled={sending}
@@ -139,6 +131,7 @@ export function PostComposer({
               onClick={() => {
                 try {
                   editor.update(() => []);
+                  setAttachment(null);
                   setOpen(false);
                 } catch {
                   showToast(fr.feed.draftStorageError);
@@ -158,6 +151,17 @@ export function PostComposer({
               <span className="composer-action-label">{fr.actions.publish}</span>
             </Button>
           </div>
+          <SecureUpload
+            kind="post-attachment"
+            className="composer-upload"
+            icon={<Paperclip size={18} aria-hidden="true" />}
+            label={fr.actions.attach}
+            value={attachment}
+            onUploaded={setAttachment}
+            onRemove={() => setAttachment(null)}
+            disabled={sending}
+          />
+          <small className="composer-upload-hint">{fr.feed.attachmentHint}</small>
         </form>
       )}
     </Card>

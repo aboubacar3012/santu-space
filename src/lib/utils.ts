@@ -29,3 +29,10 @@ export function relativeTime(value: string) {
 export function formatDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(new Date(value));
 }
+
+export function formatFileSize(bytes: number) {
+  const format = (value: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value);
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${format(bytes / 1024)} Ko`;
+  return `${format(bytes / (1024 * 1024))} Mo`;
+}

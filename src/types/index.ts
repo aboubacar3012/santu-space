@@ -57,6 +57,8 @@ export type Comment = {
   status?: DeliveryStatus;
 };
 
+export type PostAttachment = { name: string; size: number; type: string; key?: string };
+
 export type Post = {
   id: string;
   authorId: string;
@@ -71,7 +73,7 @@ export type Post = {
   pinned: boolean;
   hasPendingReport?: boolean;
   lastCommenterId?: string;
-  attachment?: string;
+  attachment?: PostAttachment;
   status?: DeliveryStatus;
 };
 

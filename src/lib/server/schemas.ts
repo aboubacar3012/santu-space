@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { uploadKinds } from "@/lib/upload-rules";
 
 export const profileSchema = z.object({
   firstName: z.string().trim().min(1).max(60),
@@ -13,10 +14,13 @@ export const postSchema = z.object({
   title: z.string().trim().min(3).max(180),
   content: z.string().trim().min(1).max(10_000),
   categoryId: z.string().min(1),
-  attachmentUrl: z.string().url().optional().nullable(),
+  attachment: z.object({
+    key: z.string().min(1).max(300),
+    name: z.string().trim().min(1).max(200),
+  }).nullable().optional(),
 });
 
-export const postUpdateSchema = postSchema.partial().extend({
+export const postUpdateSchema = postSchema.omit({ attachment: true }).partial().extend({
   pinned: z.boolean().optional(),
 });
 
@@ -37,4 +41,14 @@ export const reportSchema = z.object({
 
 export const reportReviewSchema = z.object({
   status: z.enum(["REVIEWED", "DISMISSED"]),
+});
+
+export const uploadRequestSchema = z.object({
+  kind: z.enum(Object.keys(uploadKinds) as [keyof typeof uploadKinds, ...(keyof typeof uploadKinds)[]]),
+  type: z.string().min(1).max(120),
+  size: z.number().int().positive(),
+});
+
+export const logoSchema = z.object({
+  key: z.string().min(1).max(300),
 });

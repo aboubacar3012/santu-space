@@ -1,3 +1,4 @@
+import type { UploadKind } from "@/lib/upload-rules";
 import type { AdminComment, AdminMember, AdminPage, AdminPost, AppNotification, Category, Comment, Community, CommunityInvitation, Invitee, Member, Post, Report } from "@/types";
 
 function communityId() {
@@ -41,7 +42,10 @@ type DatabasePost = {
   categoryId: string;
   title: string;
   content: string;
-  attachmentUrl: string | null;
+  attachmentKey: string | null;
+  attachmentName: string | null;
+  attachmentType: string | null;
+  attachmentSize: number | null;
   createdAt: string;
   pinned: boolean;
   hasPendingReport?: boolean;
@@ -56,7 +60,10 @@ function toPost(item: DatabasePost, userId: string): Post {
   return {
     id: item.id, authorId: item.authorId, categoryId: item.categoryId,
     title: item.title, content: item.content, excerpt: item.content,
-    attachment: item.attachmentUrl ?? undefined, createdAt: item.createdAt,
+    attachment: item.attachmentKey && item.attachmentName
+      ? { key: item.attachmentKey, name: item.attachmentName, type: item.attachmentType ?? "", size: item.attachmentSize ?? 0 }
+      : undefined,
+    createdAt: item.createdAt,
     likes: item.likes.length, liked: item.likes.some((like) => like.userId === userId),
     commentCount: item._count.comments, pinned: item.pinned, hasPendingReport: item.hasPendingReport,
     lastCommenterId: item.comments[0]?.author.id,
@@ -114,8 +121,10 @@ export const api = {
     remote<void>(`${adminPath()}/members/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify(input) }),
   removeAdminMember: async (userId: string) =>
     remote<void>(`${adminPath()}/members/${encodeURIComponent(userId)}`, { method: "DELETE" }),
-  createPost: async (input: Pick<Post, "title" | "content" | "categoryId">, userId: string, key?: string) => {
-    const item = await remote<Omit<DatabasePost, "_count" | "comments">>(`${communityPath()}/posts`, { method: "POST", body: JSON.stringify(input), headers: key ? { "Idempotency-Key": key } : undefined });
+  createPost: async (input: Pick<Post, "title" | "content" | "categoryId" | "attachment">, userId: string, key?: string) => {
+    const { title, content, categoryId, attachment } = input;
+    const body = { title, content, categoryId, ...(attachment?.key ? { attachment: { key: attachment.key, name: attachment.name } } : {}) };
+    const item = await remote<Omit<DatabasePost, "_count" | "comments">>(`${communityPath()}/posts`, { method: "POST", body: JSON.stringify(body), headers: key ? { "Idempotency-Key": key } : undefined });
     return toPost({ ...item, _count: { comments: 0 }, comments: [] }, userId);
   },
   createComment: async (postId: string, content: string, parentId: string | null, key?: string) => {
@@ -137,8 +146,10 @@ export const api = {
     remote(`/api/admin/reports/${encodeURIComponent(reportId)}`, { method: "PATCH", body: JSON.stringify({ status: "REVIEWED" }) }),
   updateCommunity: async (input: { name: string; description: string }) =>
     remote<Community>(communityPath(), { method: "PATCH", body: JSON.stringify(input) }),
-  updateCommunityLogo: async (file: File) =>
-    remote<{ logoUpdatedAt: string }>(`${communityPath()}/logo`, { method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file }),
+  createUpload: async (input: { kind: UploadKind; type: string; size: number }) =>
+    remote<{ url: string; fields: Record<string, string>; key: string }>(`${communityPath()}/uploads`, { method: "POST", body: JSON.stringify(input) }),
+  updateCommunityLogo: async (key: string) =>
+    remote<{ logoUpdatedAt: string }>(`${communityPath()}/logo`, { method: "PUT", body: JSON.stringify({ key }) }),
   createInvitationLink: async () =>
     remote<{ token: string; expiresAt: string }>(`${adminPath()}/invitation-link`, { method: "POST" }),
   requestInvitation: async (token: string) =>

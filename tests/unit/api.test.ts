@@ -19,7 +19,7 @@ test("le fil utilise la session et toutes les pages fournies par l'API", async (
     const post = {
       id: secondPage ? "post-2" : "post-1",
       authorId: "user-a", categoryId: "general", title: "Test", content: "Contenu",
-      attachmentUrl: null, createdAt: "2026-01-01T00:00:00.000Z", pinned: false,
+      attachmentKey: null, attachmentName: null, attachmentType: null, attachmentSize: null, createdAt: "2026-01-01T00:00:00.000Z", pinned: false,
       likes: [{ userId: "user-b" }], _count: { comments: 1 }, comments: [{ author: { id: "user-a" } }],
     };
     return Response.json({ items: [post], nextCursor: secondPage ? null : "post-1" });
@@ -46,7 +46,7 @@ test("publier et aimer utilisent les r√©ponses des mutations sans lecture suppl√
     if (methods.length === 2) return Response.json({ likes: 1, liked: true });
     return Response.json({
       id: "p1", authorId: "u1", categoryId: "c1", title: "Test", content: "Contenu",
-      attachmentUrl: null, createdAt: "2026-01-01", pinned: false, likes: [],
+      attachmentKey: null, attachmentName: null, attachmentType: null, attachmentSize: null, createdAt: "2026-01-01", pinned: false, likes: [],
     });
   });
   const post = await api.createPost({ title: "Test", content: "Contenu", categoryId: "c1" }, "u1");

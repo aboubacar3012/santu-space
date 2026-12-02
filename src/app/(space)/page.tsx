@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queries, updatePostCaches } from "@/lib/queries";
 import { useCommunity } from "@/components/community/CommunityContext";
 import { fr } from "@/i18n/fr";
-import type { Post, SortMode } from "@/types";
+import type { Post, PostAttachment, SortMode } from "@/types";
 import { PostComposer } from "@/components/posts/PostComposer";
 import { CategoryChips } from "@/components/posts/CategoryChips";
 import { PostCard } from "@/components/posts/PostCard";
@@ -129,7 +129,7 @@ export default function CommunityPage() {
     title: string;
     content: string;
     categoryId: string;
-    attachment?: string;
+    attachment?: PostAttachment;
   }) {
     const optimistic = {
       ...draft,

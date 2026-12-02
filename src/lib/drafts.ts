@@ -46,6 +46,7 @@ export const postDraftsSchema = z.array(z.object({
   id: z.uuid(), authorId: z.string(), categoryId: z.string(), title: z.string(), content: z.string(),
   excerpt: z.string(), createdAt: z.string(), likes: z.number(), liked: z.boolean(),
   commentCount: z.number(), pinned: z.boolean(), status: z.literal("failed"),
+  attachment: z.object({ key: z.string().optional(), name: z.string(), size: z.number(), type: z.string() }).optional(),
 }));
 export const commentDraftsSchema = z.array(z.object({
   id: z.uuid(), postId: z.string(), authorId: z.string(), content: z.string(),

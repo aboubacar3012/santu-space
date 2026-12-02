@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Flag, MoreHorizontal, Paperclip, Pencil, Pin, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, Flag, MoreHorizontal, Paperclip, Pencil, Pin, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queries, updatePostCaches } from "@/lib/queries";
 import { api } from "@/lib/api";
 import { fr } from "@/i18n/fr";
 import { useCommunity } from "@/components/community/CommunityContext";
-import { relativeTime, resolveAuthor } from "@/lib/utils";
+import { formatFileSize, relativeTime, resolveAuthor } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { ReactionButton } from "@/components/posts/ReactionButton";
@@ -191,9 +191,15 @@ export function PostDetail({ postId }: { postId: string }) {
               <Paperclip size={18} />
             </span>
             <div>
-              <strong>{post.attachment}</strong>
-              <small>{fr.post.attachmentMeta}</small>
+              <strong>{post.attachment.name}</strong>
+              <small>{fr.post.attachmentMeta} · {formatFileSize(post.attachment.size)}</small>
             </div>
+            {post.attachment.key && post.status !== "failed" ? (
+              <a className="attachment-download" href={`/api/posts/${post.id}/attachment`} download aria-label={`${fr.post.downloadAttachment} ${post.attachment.name}`}>
+                <Download size={16} aria-hidden="true" />
+                <span>{fr.post.downloadAttachment}</span>
+              </a>
+            ) : null}
           </div>
         ) : null}
         <div className="detail-actions">

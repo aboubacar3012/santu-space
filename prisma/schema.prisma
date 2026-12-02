@@ -166,6 +166,8 @@ model Community {
   city        String
   bannerUrl   String?  @map("banner_url")
   bannerLabel String   @default("") @map("banner_label")
+  logoKey     String?  @map("logo_key")
+  logoUpdatedAt DateTime? @map("logo_updated_at")
   rules       String[] @default([])
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -262,7 +264,10 @@ model Post {
   categoryId    String   @map("category_id")
   title         String
   content       String   @db.Text
-  attachmentUrl String?  @map("attachment_url")
+  attachmentKey  String? @map("attachment_key")
+  attachmentName String? @map("attachment_name")
+  attachmentType String? @map("attachment_type")
+  attachmentSize Int?    @map("attachment_size")
   pinned        Boolean  @default(false)
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")

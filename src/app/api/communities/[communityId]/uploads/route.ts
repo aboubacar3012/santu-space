@@ -1,0 +1,21 @@
+import { NextResponse } from "next/server";
+import { MembershipRole } from "@prisma/client";
+import { apiError, parseJson } from "@/lib/server/api-response";
+import { requireMembership } from "@/lib/server/auth";
+import { uploadRequestSchema } from "@/lib/server/schemas";
+import { createUpload } from "@/lib/server/uploads";
+
+export async function POST(request: Request, { params }: { params: Promise<{ communityId: string }> }) {
+  try {
+    const { communityId } = await params;
+    const input = await parseJson(request, uploadRequestSchema);
+    const roles = input.kind === "community-logo"
+      ? [MembershipRole.ADMIN]
+      : [MembershipRole.ADMIN, MembershipRole.MODERATOR, MembershipRole.MEMBER];
+    const { userId } = await requireMembership(communityId, request, roles);
+    const upload = await createUpload({ kind: input.kind, communityId, userId, type: input.type, size: input.size });
+    return NextResponse.json(upload, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    return apiError(error);
+  }
+}

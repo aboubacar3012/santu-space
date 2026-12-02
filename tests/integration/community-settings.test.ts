@@ -41,16 +41,16 @@ test("logo administrable et lien partagé avec demandes à valider", async () =>
     await prisma.membership.create({ data: { communityId: foreign.id, userId: admin.id, role: "ADMIN" } });
     const params = { params: Promise.resolve({ communityId: foreign.id }) };
     const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=", "base64"));
-    const upload = (actor: typeof admin, body: Uint8Array<ArrayBuffer>) => putLogo(
-      new Request(`${origin}/api/communities/${foreign.id}/logo`, { method: "PUT", headers: actor.headers, body }), params,
+    const upload = (actor: typeof admin, key: string) => putLogo(
+      new Request(`${origin}/api/communities/${foreign.id}/logo`, {
+        method: "PUT", headers: { ...actor.headers, "content-type": "application/json" }, body: JSON.stringify({ key }),
+      }), params,
     );
-    assert.equal((await upload(first, png)).status, 403);
-    assert.equal((await upload(admin, Uint8Array.of(1, 2, 3))).status, 415);
-    assert.equal((await upload(admin, new Uint8Array(1024 * 1024 + 1))).status, 413);
-    const logoResponse = await upload(admin, png);
-    assert.equal(logoResponse.status, 200);
-    assert.ok((await logoResponse.json()).logoUpdatedAt);
+    assert.equal((await upload(first, `communities/${foreign.id}/community-logo/${first.id}/${crypto.randomUUID()}.png`)).status, 403);
+    assert.equal((await upload(admin, "not-a-valid-key")).status, 422);
     const logo = (actor: typeof admin) => getLogo(new Request(`${origin}/api/communities/${foreign.id}/logo`, { headers: actor.headers }), params);
+    assert.equal((await logo(admin)).status, 404);
+    await prisma.communityLogo.create({ data: { communityId: foreign.id, content: png, contentType: "image/png" } });
     assert.equal((await logo(first)).status, 403);
     const fetched = await logo(admin);
     assert.equal(fetched.headers.get("content-type"), "image/png");

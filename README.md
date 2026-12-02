@@ -122,6 +122,23 @@ signalement en attente visant ce contenu ; les auteurs peuvent toujours
 supprimer leurs propres contenus. La suppression d'une publication entraîne celle
 de ses commentaires, et celle d'un commentaire entraîne celle de ses réponses.
 
+## Téléversement de fichiers (AWS S3)
+
+Les fichiers (logo de communauté, pièces jointes des publications) sont envoyés **directement du navigateur vers S3** avec un POST présigné : l'API ne reçoit jamais le fichier. Le composant réutilisable est `src/components/shared/SecureUpload.tsx`.
+
+Sécurité : l'autorisation expire après 5 min et signe le type et la taille maximale (logo 1 Mo, images 5 Mo, documents 10 Mo) ; la clé contient la communauté et l'utilisateur ; après l'envoi, le serveur vérifie la taille, le type et l'en-tête réel du fichier avant de l'enregistrer ; le téléchargement passe par une URL présignée de 5 min derrière une session de membre.
+
+Variables d'environnement : `AWS_REGION`, `UPLOAD_IMAGE_BUCKET`, `UPLOAD_DOCUMENT_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Sur Vercel, certains noms `AWS_*` peuvent être réservés : à vérifier.
+
+À configurer côté AWS :
+
+- bloquer tout accès public sur les deux buckets ;
+- CORS : autoriser `POST` (et `GET`) depuis l'origine de l'application, en-têtes `*` ;
+- IAM minimal : `s3:PutObject` et `s3:GetObject` sur les deux buckets (la vérification lit l'objet, `s3:ListBucket` est utile pour distinguer « introuvable ») ;
+- règle de cycle de vie pour supprimer les objets envoyés mais jamais publiés.
+
+Appliquer la migration : `npx prisma migrate deploy`. Les anciens logos stockés en base restent servis en repli.
+
 ## Application installable
 
 Santu Space peut être ajouté à l'écran d'accueil depuis le menu du navigateur.

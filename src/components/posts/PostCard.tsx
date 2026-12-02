@@ -94,7 +94,7 @@ export function PostCard({
           {post.attachment ? (
             <span className="attachment-chip">
               <Paperclip size={14} />
-              {post.attachment}
+              <span className="truncate">{post.attachment.name}</span>
             </span>
           ) : null}
         </Link>

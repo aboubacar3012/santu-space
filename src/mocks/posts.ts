@@ -31,7 +31,6 @@ export const posts: Post[] = topics.map(([categoryId, title, content], index) =>
   commentCount: index < 10 ? 4 : 0,
   pinned: index === 0,
   lastCommenterId: index < 10 ? `member-${((index + 3) % 12) + 1}` : undefined,
-  attachment: index === 7 ? "Fiche — quiz logarithmes.pdf" : undefined,
 }));
 
 const commentTexts = [

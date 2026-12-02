@@ -45,7 +45,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ po
     if (!allowed) return NextResponse.json({ error: "Modification refusée." }, { status: 403 });
     const input = await parseJson(request, postUpdateSchema);
     const { userId } = await requireMembership(post.communityId, request);
-    const editsContent = input.title !== undefined || input.content !== undefined || input.categoryId !== undefined || input.attachmentUrl !== undefined;
+    const editsContent = input.title !== undefined || input.content !== undefined || input.categoryId !== undefined;
     if (editsContent && post.authorId !== userId) {
       return NextResponse.json({ error: "Seul l’auteur peut modifier cette publication." }, { status: 403 });
     }
