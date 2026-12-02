@@ -14,6 +14,11 @@ Les fonctionnalités « Bientôt » sont visibles en développement uniquement.
 Elles sont masquées dans les builds de production, y compris les previews
 réalisées avec `next build`.
 
+La page publique `/decouvrir` présente la plateforme sans modifier l'accueil
+des communautés. Son formulaire prépare un e-mail vers `contact@santu.io` :
+la personne doit ensuite l'envoyer depuis sa propre messagerie. Aucun message
+n'est envoyé automatiquement par le site.
+
 ## Configuration locale
 
 Créer un seul fichier `.env` à la racine, non suivi par Git :

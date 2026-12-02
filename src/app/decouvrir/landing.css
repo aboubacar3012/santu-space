@@ -1,0 +1,882 @@
+.landing-page {
+  --landing-bg: #fff;
+  --landing-surface: #fff;
+  --landing-ink: #191b1d;
+  --landing-muted: #5e6267;
+  --landing-line: #e5e6e8;
+  --landing-soft: #f5f5f6;
+  --landing-strong: #292c30;
+  --landing-accent: #555b61;
+  --landing-hero-top: #fff;
+  --landing-hero-bottom: #e9ebed;
+  --landing-hero-glow: rgba(165, 170, 175, .24);
+  background: var(--landing-bg);
+  color: var(--landing-ink);
+}
+
+:root[data-theme="dark"] .landing-page {
+  --landing-bg: #18191b;
+  --landing-surface: #222427;
+  --landing-ink: #f4f4f5;
+  --landing-muted: #bcbec2;
+  --landing-line: #3d4044;
+  --landing-soft: #25272a;
+  --landing-strong: #e3e5e7;
+  --landing-accent: #c3c6c9;
+  --landing-hero-top: #18191b;
+  --landing-hero-bottom: #303235;
+  --landing-hero-glow: rgba(160, 164, 170, .16);
+}
+
+.landing-page section[id] {
+  scroll-margin-top: 24px;
+}
+
+.landing-skipLink {
+  position: absolute;
+  z-index: 20;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  transform: translateY(-160%);
+  background: var(--landing-surface);
+  border: 1px solid var(--landing-line);
+  border-radius: 8px;
+}
+.landing-skipLink:focus {
+  transform: translateY(0);
+}
+.landing-header {
+  border-bottom: 1px solid var(--landing-line);
+  background: var(--landing-bg);
+  color: var(--landing-ink);
+}
+.landing-headerInner {
+  width: min(100% - 64px, 1240px);
+  min-height: 76px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  margin: auto;
+}
+.landing-headerInner > .landing-logo {
+  grid-column: 2;
+}
+.landing-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+.landing-logoSpace {
+  font-weight: 500;
+}
+.landing-logoMark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--landing-ink);
+  color: var(--landing-bg);
+}
+.landing-header .landing-logoMark {
+  background: var(--landing-ink);
+}
+.landing-headerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  grid-column: 3;
+  min-width: 0;
+  gap: 20px;
+}
+.landing-login {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--landing-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.landing-login:hover {
+  color: var(--landing-ink);
+}
+.landing-footerLinks a:hover {
+  color: var(--landing-ink);
+}
+.landing-headerCta,
+.landing-primaryButton,
+.landing-submitButton {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--landing-ink);
+  color: var(--landing-bg);
+  font-size: 13px;
+  font-weight: 750;
+  text-align: center;
+}
+.landing-headerCta:hover,
+.landing-primaryButton:hover,
+.landing-submitButton:hover {
+  background: color-mix(in srgb, var(--landing-ink) 80%, var(--landing-bg));
+}
+.landing-headerCta {
+  border-color: var(--landing-ink);
+}
+.landing-headerCta:hover {
+  border-color: transparent;
+}
+.landing-header :focus-visible,
+.landing-hero :focus-visible {
+  outline-color: var(--landing-ink);
+}
+.landing-features,
+.landing-process,
+.landing-footer {
+  width: min(100% - 64px, 1240px);
+  margin: auto;
+}
+.landing-hero {
+  min-height: calc(100svh - 76px);
+  padding: 68px 32px 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 87%, var(--landing-hero-glow), transparent 49%),
+    linear-gradient(180deg, var(--landing-hero-top), var(--landing-hero-bottom));
+  color: var(--landing-ink);
+}
+.landing-heroContent {
+  width: min(100%, 1240px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+  margin: 0 auto;
+}
+.landing-heroCopy {
+  width: min(100%, 900px);
+  text-align: center;
+}
+.landing-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  color: var(--landing-accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+}
+.landing-kicker > span {
+  width: 24px;
+  height: 2px;
+  flex: 0 0 auto;
+  background: currentColor;
+}
+.landing-hero h1 {
+  max-width: 900px;
+  margin: 0 auto;
+  font-size: clamp(45px, 5.5vw, 76px);
+  letter-spacing: -.055em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.landing-hero .landing-kicker {
+  justify-content: center;
+  color: var(--landing-muted);
+}
+.landing-heroText {
+  max-width: 610px;
+  margin: 20px auto 0;
+  color: var(--landing-muted);
+  font-size: 16px;
+  line-height: 1.65;
+}
+.landing-heroActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+.landing-primaryButton {
+  min-height: 54px;
+  padding: 0 26px;
+  background: var(--landing-ink);
+  color: var(--landing-bg);
+  font-size: 14px;
+}
+.landing-primaryButton:hover {
+  background: color-mix(in srgb, var(--landing-ink) 80%, var(--landing-bg));
+}
+.landing-textButton {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--landing-ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+.landing-textButton:hover {
+  color: var(--landing-accent);
+}
+.landing-hero .landing-textButton {
+  min-height: 54px;
+  padding: 0 20px;
+  border: 1px solid var(--landing-line);
+  border-radius: 9px;
+  color: var(--landing-ink);
+}
+.landing-hero .landing-textButton:hover {
+  border-color: var(--landing-muted);
+  background: var(--landing-surface);
+}
+.landing-heroNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  color: var(--landing-muted);
+  font-size: 12px;
+}
+.landing-heroNote svg {
+  color: var(--landing-accent);
+  flex: 0 0 auto;
+}
+.landing-heroVisual {
+  position: relative;
+  width: min(100%, 850px);
+  min-width: 0;
+  padding: 14px 28px 0;
+}
+.landing-visualHalo {
+  position: absolute;
+  width: min(90%, 690px);
+  aspect-ratio: 1;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid rgba(130, 134, 140, .15);
+  border-radius: 50%;
+  box-shadow: 0 0 0 48px rgba(130, 134, 140, .035), 0 0 0 96px rgba(130, 134, 140, .025);
+}
+.landing-preview {
+  position: relative;
+  width: 100%;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid #e3e4e6;
+  border-radius: 16px;
+  background: #fff;
+  color: #25272a;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .15);
+}
+.landing-previewTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 20px;
+  font-size: 12px;
+}
+.landing-previewMark,
+.landing-previewAvatar {
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  background: #f0f1f2;
+  color: #474b50;
+}
+.landing-previewDots {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.landing-previewDots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #b9bdc1;
+}
+.landing-previewTabs {
+  display: flex;
+  gap: 18px;
+  padding: 0 20px;
+  border-bottom: 1px solid #eceef0;
+  color: #6b7075;
+  font-size: 10px;
+  font-weight: 700;
+}
+.landing-previewTabs span {
+  padding: 7px 0 10px;
+}
+.landing-previewTabs span:first-child {
+  border-bottom: 2px solid #373b40;
+  color: #272a2e;
+}
+.landing-previewBanner {
+  position: relative;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 6px;
+  margin: 18px 18px 0;
+  padding: 19px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #e7e9eb;
+  color: #25272a;
+}
+.landing-previewBanner small,
+.landing-previewBanner strong,
+.landing-previewBanner > span {
+  position: relative;
+}
+.landing-previewBanner small {
+  color: #555b61;
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+.landing-previewBanner strong {
+  font-size: 21px;
+  letter-spacing: -.04em;
+}
+.landing-previewBanner > span {
+  max-width: 250px;
+  color: #555b61;
+  font-size: 11px;
+}
+.landing-previewOrbits {
+  position: absolute;
+  top: -70px;
+  right: -20px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(100, 105, 110, .18);
+  border-radius: 50%;
+}
+.landing-previewOrbits i {
+  position: absolute;
+  inset: 18px;
+  border: 1px solid rgba(100, 105, 110, .16);
+  border-radius: 50%;
+}
+.landing-previewOrbits i + i {
+  inset: 38px;
+}
+.landing-previewPost {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 16px 18px 0;
+  padding: 13px;
+  border: 1px solid #e9ebed;
+  border-radius: 10px;
+}
+.landing-previewPost > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.landing-previewPost strong {
+  font-size: 11px;
+}
+.landing-previewPost small {
+  color: #62676c;
+  font-size: 10px;
+}
+.landing-previewArrow {
+  margin-left: auto;
+  color: #6d7277;
+}
+.landing-previewLines {
+  display: grid;
+  gap: 7px;
+  padding: 18px 20px 20px;
+}
+.landing-previewLines i {
+  width: 75%;
+  height: 6px;
+  border-radius: 8px;
+  background: #eceef0;
+}
+.landing-previewLines i + i {
+  width: 50%;
+}
+.landing-floatingBadge {
+  position: absolute;
+  right: 0;
+  bottom: 30px;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid #e9eaec;
+  border-radius: 10px;
+  background: #fff;
+  color: #25272a;
+  box-shadow: 0 8px 25px rgba(30, 32, 34, .12);
+  font-size: 11px;
+  font-weight: 700;
+}
+.landing-floatingBadge span {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eff0f1;
+  color: #42464b;
+}
+.landing-features {
+  padding: 112px 0;
+}
+.landing-sectionHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 30px;
+}
+.landing-sectionHeading h2,
+.landing-visionCopy h2,
+.landing-contactCopy h2 {
+  max-width: 660px;
+  margin: 0;
+  font-size: clamp(32px, 3.8vw, 48px);
+  letter-spacing: -.055em;
+  line-height: 1.13;
+}
+.landing-sectionHeading > p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--landing-muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.landing-benefitGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  margin-top: 55px;
+}
+.landing-benefit {
+  min-width: 0;
+  padding: 25px 0 0;
+  border-top: 1px solid var(--landing-line);
+}
+.landing-benefitTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 50px;
+}
+.landing-benefitTop > span {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--landing-soft);
+  color: var(--landing-strong);
+}
+.landing-benefitTop small {
+  color: var(--landing-muted);
+  font-size: 11px;
+}
+.landing-benefit h3,
+.landing-steps h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  letter-spacing: -.025em;
+}
+.landing-benefit p,
+.landing-steps p {
+  margin: 0;
+  color: var(--landing-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.landing-visionSection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 80px;
+  align-items: center;
+  padding: 110px max(32px, calc((100% - 1240px) / 2));
+  background: var(--landing-soft);
+  color: var(--landing-ink);
+}
+.landing-visionCopy {
+  max-width: 560px;
+}
+.landing-visionCopy > p:not(.landing-kicker) {
+  max-width: 490px;
+  margin: 20px 0 0;
+  color: var(--landing-muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.landing-visionCopy .landing-kicker {
+  color: var(--landing-accent);
+}
+.landing-visionCopy > p.landing-visionNotice {
+  padding-left: 12px;
+  border-left: 2px solid var(--landing-accent);
+  font-size: 12px;
+}
+.landing-visionCards {
+  display: grid;
+  gap: 0;
+}
+.landing-visionCards article {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 0;
+  border-top: 1px solid var(--landing-line);
+}
+.landing-visionCards article > span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--landing-surface);
+  color: var(--landing-strong);
+}
+.landing-visionCards article > div {
+  min-width: 0;
+  flex: 1;
+}
+.landing-visionCards h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+}
+.landing-visionCards p {
+  margin: 0;
+  color: var(--landing-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.landing-visionCards article > svg {
+  flex: 0 0 auto;
+  color: var(--landing-muted);
+}
+.landing-process {
+  padding: 100px 0;
+}
+.landing-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 38px;
+}
+.landing-steps article {
+  padding-top: 20px;
+  border-top: 1px solid var(--landing-line);
+}
+.landing-stepNumber {
+  display: inline-block;
+  margin-bottom: 25px;
+  color: var(--landing-accent);
+  font-size: 13px;
+  font-weight: 800;
+}
+.landing-contactSection {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+  gap: 70px;
+  padding: 80px max(32px, calc((100% - 1240px) / 2));
+  background: var(--landing-soft);
+}
+.landing-contactCopy > p:not(.landing-kicker) {
+  max-width: 440px;
+  margin: 20px 0 0;
+  color: var(--landing-muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.landing-contactHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 400px;
+  margin-top: 38px;
+  color: var(--landing-strong);
+}
+.landing-contactHint svg {
+  flex: 0 0 auto;
+}
+.landing-contactHint p {
+  margin: 0;
+  color: var(--landing-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.landing-formCard {
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid var(--landing-line);
+  border-radius: 16px;
+  background: var(--landing-surface);
+  box-shadow: 0 12px 35px rgba(30, 32, 34, .05);
+}
+.landing-form,
+.landing-form label,
+.landing-mailPreview {
+  display: grid;
+  gap: 8px;
+}
+.landing-form {
+  gap: 18px;
+}
+.landing-formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.landing-form label,
+.landing-mailPreview label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 750;
+}
+.landing-form input,
+.landing-form textarea,
+.landing-mailPreview textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--landing-line);
+  border-radius: 8px;
+  background: var(--landing-bg);
+  color: var(--landing-ink);
+  font-size: 16px;
+}
+.landing-form textarea,
+.landing-mailPreview textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+.landing-form textarea::placeholder {
+  color: var(--landing-muted);
+  opacity: 1;
+}
+.landing-formError {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+.landing-submitButton {
+  width: fit-content;
+  cursor: pointer;
+}
+.landing-mailPreview {
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--landing-line);
+}
+.landing-mailPreview h3,
+.landing-mailPreview p {
+  margin: 0;
+}
+.landing-mailPreview h3 {
+  font-size: 17px;
+}
+.landing-mailPreview p {
+  color: var(--landing-muted);
+  font-size: 13px;
+}
+.landing-mailActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.landing-copyButton {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--landing-line);
+  border-radius: 9px;
+  background: var(--landing-surface);
+  color: var(--landing-ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+.landing-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 38px 0;
+}
+.landing-footer p {
+  margin: 8px 0 0;
+  color: var(--landing-muted);
+  font-size: 12px;
+}
+.landing-footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.landing-footerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--landing-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .landing-visionSection,
+  .landing-contactSection {
+    gap: 40px;
+  }
+}
+
+@media (max-width: 700px) {
+  .landing-headerInner,
+  .landing-features,
+  .landing-process,
+  .landing-footer {
+    width: min(100% - 36px, 1240px);
+  }
+  .landing-headerInner {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 6px;
+    padding: 12px 0;
+  }
+  .landing-headerInner > .landing-logo,
+  .landing-headerActions {
+    grid-column: 1;
+  }
+  .landing-logo {
+    font-size: 17px;
+  }
+  .landing-headerActions {
+    justify-content: center;
+    gap: 10px;
+  }
+  .landing-headerCta {
+    min-height: 44px;
+    gap: 5px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+  .landing-login {
+    font-size: 12px;
+  }
+  .landing-hero {
+    min-height: calc(100svh - 70px);
+    padding: 48px 18px 0;
+  }
+  .landing-visionSection,
+  .landing-contactSection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-heroContent {
+    gap: 28px;
+  }
+  .landing-hero h1 {
+    font-size: clamp(34px, 9vw, 48px);
+  }
+  .landing-heroText {
+    font-size: 15px;
+  }
+  .landing-heroActions {
+    gap: 10px;
+  }
+  .landing-heroVisual {
+    padding: 10px 12px 0;
+  }
+  .landing-sectionHeading {
+    align-items: start;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .landing-benefitGrid,
+  .landing-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 26px;
+  }
+  .landing-benefit {
+    padding: 22px 0 0;
+  }
+  .landing-benefitTop {
+    margin-bottom: 20px;
+  }
+  .landing-features {
+    padding: 65px 0;
+  }
+  .landing-visionSection,
+  .landing-contactSection {
+    gap: 30px;
+    padding: 60px 18px;
+  }
+  .landing-process {
+    padding: 65px 0;
+  }
+  .landing-steps {
+    gap: 20px;
+  }
+  .landing-stepNumber {
+    margin-bottom: 12px;
+  }
+  .landing-formCard {
+    padding: 20px;
+  }
+  .landing-formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-form .landing-submitButton {
+    width: 100%;
+  }
+  .landing-footer {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .landing-footerLinks {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-headerInner .landing-logo {
+    gap: 7px;
+    font-size: 15px;
+  }
+  .landing-headerInner .landing-logoMark {
+    width: 32px;
+    height: 32px;
+  }
+}
